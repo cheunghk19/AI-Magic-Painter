@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英皇書院同學會小學｜AI 魔法小畫家</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap');
+
+        body {
+            font-family: 'Noto Sans TC', 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+            background: linear-gradient(135deg, #EEF2FF 0%, #FDF2F8 50%, #FEFCE8 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 積木按鈕立體感與點擊彈跳效果 */
+        .option-btn {
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, border-color 0.15s ease;
+        }
+        .option-btn:hover {
+            transform: translateY(-2px);
+        }
+        .option-btn:active {
+            transform: scale(0.95);
+        }
+        .option-btn.selected {
+            border-color: #6366F1;
+            background-color: #EEF2FF;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.28);
+            transform: translateY(-2px);
+        }
+
+        /* 魔法主按鈕光澤效果 */
+        .magic-btn {
+            background: linear-gradient(135deg, #6366F1 0%, #A855F7 50%, #EC4899 100%);
+            box-shadow: 0 6px 18px rgba(168, 85, 247, 0.35);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .magic-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(168, 85, 247, 0.45);
+        }
+        .magic-btn:active {
+            transform: scale(0.97);
+        }
+
+        /* 畫布容器與圓角 */
+        .canvas-frame {
+            box-shadow: 0 12px 32px rgba(30, 41, 59, 0.12);
+        }
+
+        /* 自訂捲軸美化 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        /* 提示框動畫 */
+        @keyframes popIn {
+            0% { opacity: 0; transform: translate(-50%, 16px) scale(0.92); }
+            100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        }
+        .toast-pop {
+            animation: popIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 pb-12">
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-indigo-100 shadow-sm">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-2xl shadow-md select-none">
+                    🎨
+                </div>
+                <div>
+                    <div class="inline-flex items-center gap-1 px-2.5 py-0.5 mb-0.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold tracking-wide">
+                        <span>🏫</span>
+                        <span>英皇書院同學會小學</span>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-black bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 bg-clip-text text-transparent tracking-wide">
+                        AI 魔法小畫家
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-500 font-medium">
+                        免登入・免 API・用文字咒語讓 AI 畫出你的想像力！
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="soundToggleBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+                    <span id="soundIcon">🔊</span>
+                    <span id="soundText">音效開</span>
+                </button>
+                <button id="openGuideBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition shadow-sm">
+                    <span>💡</span>
+                    <span>AI 小百科</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區：寬螢幕雙欄均衡排版 -->
+    <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
+
+            <!-- 左欄：魔法咒語積木區（6 格，佔 50%） -->
+            <section class="lg:col-span-6 bg-white/95 rounded-3xl p-5 sm:p-6 shadow-lg border border-indigo-50">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg sm:text-xl font-black text-indigo-900 flex items-center gap-2">
+                        <span>🪄</span> 組合你的 AI 魔法咒語（Prompt）
+                    </h2>
+                    <button id="randomBtn" type="button" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white text-xs sm:text-sm font-extrabold shadow-sm flex items-center gap-1.5 transition active:scale-95">
+                        <span>🎲</span> 隨機驚喜
+                    </button>
+                </div>
+
+                <!-- 第一步：主角 -->
+                <div class="mb-5">
+                    <label class="block text-sm font-extrabold text-pink-600 mb-2 flex items-center gap-1.5">
+                        <span>🐾</span> 第一步：誰是主角？
+                    </label>
+                    <div id="subjectGrid" class="grid grid-cols-4 gap-2.5"></div>
+                </div>
+
+                <!-- 第二步：動作（6 種多元動態姿勢） -->
+                <div class="mb-5">
+                    <label class="block text-sm font-extrabold text-orange-600 mb-2 flex items-center gap-1.5">
+                        <span>🤸</span> 第二步：正在做什麼動作？
+                    </label>
+                    <div id="actionGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5"></div>
+                </div>
+
+                <!-- 第三步：場景 -->
+                <div class="mb-5">
+                    <label class="block text-sm font-extrabold text-sky-600 mb-2 flex items-center gap-1.5">
+                        <span>🌍</span> 第三步：在哪裡呢？
+                    </label>
+                    <div id="sceneGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5"></div>
+                </div>
+
+                <!-- 第四步：魔法元素 -->
+                <div class="mb-5">
+                    <label class="block text-sm font-extrabold text-amber-600 mb-2 flex items-center gap-1.5">
+                        <span>✨</span> 第四步：加上魔法元素！
+                    </label>
+                    <div id="effectGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5"></div>
+                </div>
+
+                <!-- 第五步：畫風 -->
+                <div class="mb-5">
+                    <label class="block text-sm font-extrabold text-purple-600 mb-2 flex items-center gap-1.5">
+                        <span>🖌️</span> 第五步：選擇神奇畫風！
+                    </label>
+                    <div id="styleGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2.5"></div>
+                </div>
+
+                <!-- 自由文字咒語輸入框 + 隱藏小驚喜標籤 -->
+                <div class="bg-indigo-50/80 rounded-2xl p-4 border-2 border-indigo-100">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <label for="customPromptInput" class="text-sm font-extrabold text-indigo-900 flex items-center gap-1.5">
+                            <span>💬</span> 你的完整魔法咒語（可以直接打字修改喔！）
+                        </label>
+                        <span class="text-xs font-bold text-indigo-500">點選下方加分詞試試看 👇</span>
+                    </div>
+
+                    <textarea id="customPromptInput" rows="2" class="w-full rounded-xl border-2 border-indigo-200 bg-white px-3.5 py-2.5 text-sm sm:text-base font-bold text-slate-700 focus:outline-none focus:border-indigo-500 resize-none" placeholder="例如：一隻可愛貓咪在魔法森林開心招手，戴著皇冠，加上七色彩虹，畫風是水彩繪本"></textarea>
+
+                    <!-- 快速加入進階關鍵字（鼓勵低年級嘗試自由修飾） -->
+                    <div class="flex flex-wrap gap-2 mt-2.5">
+                        <button type="button" data-bonus="戴著皇冠" class="bonus-chip px-2.5 py-1 rounded-full bg-white hover:bg-amber-100 border border-amber-300 text-amber-800 text-xs font-extrabold transition">👑 +戴著皇冠</button>
+                        <button type="button" data-bonus="在晚上" class="bonus-chip px-2.5 py-1 rounded-full bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-800 text-xs font-extrabold transition">🌙 +在晚上</button>
+                        <button type="button" data-bonus="粉紅色的" class="bonus-chip px-2.5 py-1 rounded-full bg-white hover:bg-pink-100 border border-pink-300 text-pink-700 text-xs font-extrabold transition">🩷 +粉紅色</button>
+                        <button type="button" data-bonus="金色的" class="bonus-chip px-2.5 py-1 rounded-full bg-white hover:bg-yellow-100 border border-yellow-400 text-yellow-800 text-xs font-extrabold transition">🌟 +金色</button>
+                        <button type="button" data-bonus="很大隻" class="bonus-chip px-2.5 py-1 rounded-full bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-extrabold transition">🔍 +很大隻</button>
+                        <button type="button" data-bonus="迷你小隻" class="bonus-chip px-2.5 py-1 rounded-full bg-white hover:bg-sky-100 border border-sky-300 text-sky-800 text-xs font-extrabold transition">🐣 +迷你小隻</button>
+                    </div>
+
+                    <!-- 生成主按鈕 -->
+                    <button id="generateBtn" type="button" class="magic-btn w-full mt-4 py-3.5 rounded-2xl text-white text-base sm:text-lg font-black tracking-wider flex items-center justify-center gap-2">
+                        <span>✨</span>
+                        <span>開始施展 AI 魔法畫畫！</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 右欄：AI 魔法畫布與解析區（6 格，佔 50%，與左側成比例） -->
+            <section class="lg:col-span-6 bg-white/95 rounded-3xl p-5 sm:p-6 xl:p-7 shadow-lg border border-indigo-50 lg:sticky lg:top-20">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg sm:text-xl xl:text-2xl font-black text-indigo-900 flex items-center gap-2">
+                        <span>🖼️</span> AI 魔法畫布
+                    </h2>
+                    <span id="seedBadge" class="px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-600 text-xs sm:text-sm font-extrabold">
+                        創意種子 #1024
+                    </span>
+                </div>
+
+                <!-- 正方形響應式大畫布外框 -->
+                <div class="canvas-frame relative w-full aspect-square rounded-3xl overflow-hidden bg-slate-100 border-4 border-indigo-100">
+                    <canvas id="artCanvas" width="600" height="600" class="w-full h-full block"></canvas>
+
+                    <!-- 生成進度浮層（模擬擴散過程） -->
+                    <div id="loadingOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-end p-5 pointer-events-none">
+                        <div class="w-full bg-white/92 backdrop-blur-sm rounded-2xl p-3.5 shadow-lg border border-indigo-100">
+                            <div class="flex items-center justify-between text-xs sm:text-sm font-extrabold text-indigo-900 mb-1.5">
+                                <span id="loadingStageText">✨ 正在灑上魔法雜訊...</span>
+                                <span id="loadingPercentText">0%</span>
+                            </div>
+                            <div class="w-full h-3 bg-indigo-100 rounded-full overflow-hidden">
+                                <div id="loadingBar" class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full transition-all duration-75" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI 讀懂了什麼（提示詞拆解教學區） -->
+                <div class="mt-4 bg-slate-50 rounded-2xl p-3.5 border border-slate-200">
+                    <div class="text-xs font-extrabold text-slate-500 mb-2 flex items-center gap-1">
+                        <span>🤖</span> AI 機器人讀懂了這些關鍵字：
+                    </div>
+                    <div id="parsedTags" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- 小畫家簽名欄（下載作品時印在卡片上） -->
+                <div class="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-indigo-50/70 rounded-2xl p-3 border border-indigo-100">
+                    <label for="studentNameInput" class="text-xs font-extrabold text-indigo-800 whitespace-nowrap flex items-center gap-1">
+                        <span>✏️</span> 小畫家姓名（選填）：
+                    </label>
+                    <input id="studentNameInput" type="text" maxlength="16" placeholder="輸入班別與名字，例如：2A 陳小明" class="flex-1 rounded-xl border-2 border-indigo-200 bg-white px-3 py-1.5 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <!-- 畫布下方操作按鈕 -->
+                <div class="mt-3.5 grid grid-cols-2 gap-3.5">
+                    <button id="newSeedBtn" type="button" class="py-3 px-4 rounded-2xl bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-sm sm:text-base font-extrabold flex items-center justify-center gap-2 transition active:scale-95">
+                        <span>🔄</span> 換個種子再畫
+                    </button>
+                    <button id="downloadBtn" type="button" class="py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm sm:text-base font-extrabold shadow-sm flex items-center justify-center gap-2 transition active:scale-95">
+                        <span>📸</span> 下載紀念卡片
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <!-- 底部區：我的小小畫廊 -->
+        <section class="mt-8 bg-white/95 rounded-3xl p-5 sm:p-6 shadow-lg border border-indigo-50">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-black text-indigo-900 flex items-center gap-2">
+                        <span>🏛️</span> 我的小小畫廊（最近作品）
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-500 font-medium">點選任何一張作品，就能重新欣賞並比較不同的魔法咒語喔！</p>
+                </div>
+                <span id="galleryCount" class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold">0 張作品</span>
+            </div>
+            <div id="galleryGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3.5">
+                <!-- 由 JS 動態填入作品 -->
+            </div>
+        </section>
+    </main>
+
+    <!-- AI 小百科彈出視窗 -->
+    <div id="guideModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-2 border-indigo-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-black text-indigo-900 flex items-center gap-2">
+                    <span>💡</span> AI 畫畫小百科
+                </h2>
+                <button id="closeGuideBtn" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-black flex items-center justify-center transition">✕</button>
+            </div>
+
+            <div class="space-y-3.5 text-slate-700 leading-relaxed">
+                <div class="bg-pink-50 rounded-2xl p-4 border border-pink-100">
+                    <h3 class="font-black text-pink-700 text-base mb-1">1. 什麼是「提示詞 (Prompt)」？</h3>
+                    <p class="text-sm">提示詞就是我們跟 AI 說的「魔法咒語」！把 <strong>主角 ＋ 動作 ＋ 場景 ＋ 特效 ＋ 畫風</strong> 說得越清楚，AI 就越能畫出你心裡想的畫面喔。</p>
+                </div>
+                <div class="bg-sky-50 rounded-2xl p-4 border border-sky-100">
+                    <h3 class="font-black text-sky-700 text-base mb-1">2. 為什麼畫面一開始霧霧的？</h3>
+                    <p class="text-sm">真實的 AI 畫圖會使用「擴散魔法（Diffusion）」：先灑滿彩色的電視雪花雜訊，再一步一步把雜訊變成清楚的圖案！</p>
+                </div>
+                <div class="bg-amber-50 rounded-2xl p-4 border border-amber-100">
+                    <h3 class="font-black text-amber-700 text-base mb-1">3. 什麼是「創意種子 (Seed)」？</h3>
+                    <p class="text-sm">就算咒語一模一樣，換一顆不同的「創意種子」，白雲的位置、星星的形狀或小動物的毛色就會有驚喜的小變化！</p>
+                </div>
+                <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-100">
+                    <h3 class="font-black text-emerald-700 text-base mb-1">4. 小小 AI 創意家約定</h3>
+                    <p class="text-sm">AI 是我們的好幫手，最重要、最棒的點子永遠來自「你自己的大腦和想像力」喔！</p>
+                </div>
+            </div>
+
+            <button id="confirmGuideBtn" type="button" class="magic-btn w-full mt-5 py-3 rounded-2xl text-white font-black text-base">
+                我知道了，開始畫畫！🎨
+            </button>
+        </div>
+    </div>
+
+    <!-- 底部訊息提示（取代 alert） -->
+    <div id="toastBox" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900/92 text-white px-5 py-3 rounded-2xl shadow-xl font-bold text-sm flex items-center gap-2 pointer-events-none">
+        <span id="toastIcon">✨</span>
+        <span id="toastMessage">完成！</span>
+    </div>
+
+    <script>
+        /* =====================================================================
+           1. 題庫與設定資料（專為小學 2-3 年級設計）
+           ===================================================================== */
+        const SUBJECTS = [
+            { id: 'cat', name: '可愛貓咪', icon: '🐱', keywords: ['貓', '貓咪', '小貓'] },
+            { id: 'dog', name: '開心小狗', icon: '🐶', keywords: ['狗', '小狗', '狗狗'] },
+            { id: 'dino', name: '小恐龍', icon: '🦖', keywords: ['恐龍', '暴龍', '小恐龍'] },
+            { id: 'robot', name: '機器人', icon: '🤖', keywords: ['機器人', '機械人'] },
+            { id: 'unicorn', name: '獨角獸', icon: '🦄', keywords: ['獨角獸', '小馬'] },
+            { id: 'rabbit', name: '小兔子', icon: '🐰', keywords: ['兔', '兔子', '小兔'] },
+            { id: 'astronaut', name: '太空人', icon: '🧑‍🚀', keywords: ['太空人', '宇航員'] },
+            { id: 'dragon', name: '小火龍', icon: '🐉', keywords: ['龍', '火龍', '小龍'] }
+        ];
+
+        const ACTIONS = [
+            { id: 'wave', name: '開心招手', icon: '👋', keywords: ['招手', '打招呼', '揮手'] },
+            { id: 'jump', name: '高高跳躍', icon: '🦘', keywords: ['跳', '跳躍', '跳起來'] },
+            { id: 'fly', name: '魔法飛行', icon: '🦸', keywords: ['飛', '飛行', '飛翔'] },
+            { id: 'dance', name: '開心跳舞', icon: '💃', keywords: ['跳舞', '舞蹈', '唱歌'] },
+            { id: 'read', name: '專心看書', icon: '📖', keywords: ['看書', '讀書', '學習', '閱讀'] },
+            { id: 'sleep', name: '呼呼大睡', icon: '😴', keywords: ['睡', '睡覺', '午睡'] }
+        ];
+
+        const SCENES = [
+            { id: 'forest', name: '魔法森林', icon: '🌲', keywords: ['森林', '樹林', '公園', '草地'] },
+            { id: 'space', name: '外太空', icon: '🌌', keywords: ['太空', '宇宙', '星球', '月球'] },
+            { id: 'beach', name: '陽光海灘', icon: '🏖️', keywords: ['海灘', '海邊', '沙灘', '大海'] },
+            { id: 'castle', name: '夢幻城堡', icon: '🏰', keywords: ['城堡', '王國', '宮殿'] },
+            { id: 'candy', name: '糖果樂園', icon: '🍭', keywords: ['糖果', '蛋糕', '甜點', '樂園'] },
+            { id: 'harbour', name: '維港夜景', icon: '🌃', keywords: ['維港', '香港', '城市', '高樓'] }
+        ];
+
+        const EFFECTS = [
+            { id: 'rainbow', name: '七色彩虹', icon: '🌈', keywords: ['彩虹'] },
+            { id: 'stars', name: '閃亮星星', icon: '⭐', keywords: ['星星', '星光', '閃亮'] },
+            { id: 'bubbles', name: '夢幻泡泡', icon: '🫧', keywords: ['泡泡', '氣泡'] },
+            { id: 'hearts', name: '漂浮愛心', icon: '💖', keywords: ['愛心', '心心'] },
+            { id: 'fireworks', name: '繽紛煙火', icon: '🎆', keywords: ['煙火', '煙花'] },
+            { id: 'snow', name: '飄落雪花', icon: '❄️', keywords: ['雪花', '下雪', '雪'] }
+        ];
+
+        const STYLES = [
+            { id: 'watercolor', name: '水彩繪本', icon: '🎨', keywords: ['水彩', '繪本', '童話'] },
+            { id: 'pixel', name: '像素電玩', icon: '👾', keywords: ['像素', '電玩', '遊戲', '方塊'] },
+            { id: 'crayon', name: '蠟筆塗鴉', icon: '🖍️', keywords: ['蠟筆', '塗鴉', '手繪'] },
+            { id: 'neon', name: '夢幻霓虹', icon: '⚡', keywords: ['霓虹', '發光', '科技'] },
+            { id: 'oil', name: '經典油畫', icon: '🖼️', keywords: ['油畫', '名畫', '古典'] }
+        ];
+
+        /* =====================================================================
+           2. 應用程式狀態與工具函式
+           ===================================================================== */
+        const state = {
+            subject: 'cat',
+            action: 'wave',
+            scene: 'forest',
+            effect: 'rainbow',
+            style: 'watercolor',
+            seed: 1024,
+            isGenerating: false,
+            soundEnabled: true,
+            gallery: []
+        };
+
+        let audioCtx = null;
+        let animationFrameId = null;
+        let toastTimer = null;
+
+        // 離屏畫布：用來先畫好完整高品質圖像，再搭配擴散動畫顯示
+        const finalOffscreen = document.createElement('canvas');
+        finalOffscreen.width = 600;
+        finalOffscreen.height = 600;
+        const finalCtx = finalOffscreen.getContext('2d');
+
+        const noiseOffscreen = document.createElement('canvas');
+        noiseOffscreen.width = 150;
+        noiseOffscreen.height = 150;
+        const noiseCtx = noiseOffscreen.getContext('2d');
+
+        // 固定種子亂數產生器（Mulberry32）
+        function createSeededRandom(seed) {
+            let a = seed >>> 0;
+            return function () {
+                a |= 0;
+                a = (a + 0x6D2B79F5) | 0;
+                let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        // 相容所有瀏覽器的圓角矩形工具
+        function roundRect(ctx, x, y, w, h, r) {
+            const radius = Math.min(r, w / 2, h / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.arcTo(x + w, y, x + w, y + h, radius);
+            ctx.arcTo(x + w, y + h, x, y + h, radius);
+            ctx.arcTo(x, y + h, x, y, radius);
+            ctx.arcTo(x, y, x + w, y, radius);
+            ctx.closePath();
+        }
+
+        // 輕快的 Web Audio 音效（完全離線，無需外部音效檔）
+        function playPopSound(freq = 560, duration = 0.08) {
+            if (!state.soundEnabled) return;
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+                if (!audioCtx) audioCtx = new AudioContextClass();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(freq * 1.35, audioCtx.currentTime + duration);
+
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (err) {
+                // 忽略部分裝置未解鎖音訊的錯誤
+            }
+        }
+
+        function playSuccessChime() {
+            if (!state.soundEnabled) return;
+            [523.25, 659.25, 783.99, 1046.5].forEach((note, idx) => {
+                setTimeout(() => playPopSound(note, 0.14), idx * 75);
+            });
+        }
+
+        function showToast(message, icon = '✨') {
+            const box = document.getElementById('toastBox');
+            document.getElementById('toastIcon').textContent = icon;
+            document.getElementById('toastMessage').textContent = message;
+            box.classList.remove('hidden', 'toast-pop');
+            void box.offsetWidth;
+            box.classList.add('toast-pop');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 2600);
+        }
+
+        /* =====================================================================
+           3. 介面渲染與互動綁定
+           ===================================================================== */
+        function renderOptionGrid(containerId, items, stateKey) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            items.forEach(item => {
+                const isSelected = state[stateKey] === item.id;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `option-btn flex flex-col items-center justify-center p-2.5 rounded-2xl border-2 ${
+                    isSelected
+                        ? 'selected text-indigo-900'
+                        : 'border-slate-200 bg-white hover:border-indigo-300 text-slate-700'
+                }`;
+                btn.innerHTML = `
+                    <span class="text-2xl sm:text-3xl mb-1 select-none">${item.icon}</span>
+                    <span class="text-xs font-extrabold leading-tight text-center">${item.name}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    state[stateKey] = item.id;
+                    playPopSound(520 + Math.random() * 140);
+                    renderOptionGrid(containerId, items, stateKey);
+                    syncPromptInputFromSelections();
+                });
+                container.appendChild(btn);
+            });
+        }
+
+        function renderAllGrids() {
+            renderOptionGrid('subjectGrid', SUBJECTS, 'subject');
+            renderOptionGrid('actionGrid', ACTIONS, 'action');
+            renderOptionGrid('sceneGrid', SCENES, 'scene');
+            renderOptionGrid('effectGrid', EFFECTS, 'effect');
+            renderOptionGrid('styleGrid', STYLES, 'style');
+        }
+
+        function syncPromptInputFromSelections() {
+            const sub = SUBJECTS.find(x => x.id === state.subject);
+            const act = ACTIONS.find(x => x.id === state.action);
+            const scn = SCENES.find(x => x.id === state.scene);
+            const eff = EFFECTS.find(x => x.id === state.effect);
+            const sty = STYLES.find(x => x.id === state.style);
+            const promptText = `一隻${sub.name}在${scn.name}${act.name}，加上${eff.name}，畫風是${sty.name}`;
+            document.getElementById('customPromptInput').value = promptText;
+        }
+
+        function randomizePrompt() {
+            state.subject = SUBJECTS[Math.floor(Math.random() * SUBJECTS.length)].id;
+            state.action = ACTIONS[Math.floor(Math.random() * ACTIONS.length)].id;
+            state.scene = SCENES[Math.floor(Math.random() * SCENES.length)].id;
+            state.effect = EFFECTS[Math.floor(Math.random() * EFFECTS.length)].id;
+            state.style = STYLES[Math.floor(Math.random() * STYLES.length)].id;
+            state.seed = Math.floor(1000 + Math.random() * 8999);
+            playPopSound(720);
+            renderAllGrids();
+            syncPromptInputFromSelections();
+            startGeneration();
+        }
+
+        /* =====================================================================
+           4. 自然語言關鍵字解析器（讓學生自由打字也能改變畫面！）
+           ===================================================================== */
+        function parsePrompt(text) {
+            const parsed = {
+                subject: state.subject,
+                action: state.action,
+                scene: state.scene,
+                effect: state.effect,
+                style: state.style,
+                isNight: false,
+                hasCrown: false,
+                isHappy: false,
+                scaleMod: 1.0,
+                colorOverride: null,
+                extraTags: []
+            };
+
+            for (const s of SUBJECTS) {
+                if (s.keywords.some(k => text.includes(k))) { parsed.subject = s.id; break; }
+            }
+            for (const a of ACTIONS) {
+                if (a.keywords.some(k => text.includes(k))) { parsed.action = a.id; break; }
+            }
+            for (const s of SCENES) {
+                if (s.keywords.some(k => text.includes(k))) { parsed.scene = s.id; break; }
+            }
+            for (const e of EFFECTS) {
+                if (e.keywords.some(k => text.includes(k))) { parsed.effect = e.id; break; }
+            }
+            for (const st of STYLES) {
+                if (st.keywords.some(k => text.includes(k))) { parsed.style = st.id; break; }
+            }
+
+            // 辨識進階修飾關鍵字
+            if (text.includes('晚') || text.includes('夜') || text.includes('黑夜')) {
+                parsed.isNight = true;
+                parsed.extraTags.push('🌙 夜晚模式');
+            }
+            if (text.includes('皇冠') || text.includes('王冠') || text.includes('國王') || text.includes('公主')) {
+                parsed.hasCrown = true;
+                parsed.extraTags.push('👑 閃亮皇冠');
+            }
+            if (text.includes('笑') || text.includes('開心') || text.includes('快樂')) {
+                parsed.isHappy = true;
+            }
+            if (text.includes('很大') || text.includes('超大') || text.includes('巨大')) {
+                parsed.scaleMod = 1.24;
+                parsed.extraTags.push('🔍 超大主角');
+            } else if (text.includes('迷你') || text.includes('小小') || text.includes('很小')) {
+                parsed.scaleMod = 0.74;
+                parsed.extraTags.push('🐣 迷你主角');
+            }
+
+            // 顏色覆寫辨識
+            if (text.includes('粉紅') || text.includes('粉色')) {
+                parsed.colorOverride = '#F472B6';
+                parsed.extraTags.push('🩷 粉紅色彩');
+            } else if (text.includes('金色') || text.includes('黃金')) {
+                parsed.colorOverride = '#FACC15';
+                parsed.extraTags.push('🌟 金光閃閃');
+            } else if (text.includes('藍色') || text.includes('天藍')) {
+                parsed.colorOverride = '#38BDF8';
+                parsed.extraTags.push('💙 藍色系');
+            } else if (text.includes('紫色')) {
+                parsed.colorOverride = '#C084FC';
+                parsed.extraTags.push('💜 夢幻紫');
+            } else if (text.includes('綠色')) {
+                parsed.colorOverride = '#4ADE80';
+                parsed.extraTags.push('💚 翠綠色');
+            }
+
+            // 同步更新左側按鈕狀態，讓學生看到文字如何對應積木
+            state.subject = parsed.subject;
+            state.action = parsed.action;
+            state.scene = parsed.scene;
+            state.effect = parsed.effect;
+            state.style = parsed.style;
+            renderAllGrids();
+
+            return parsed;
+        }
+
+        function updateParsedTagsUI(parsed) {
+            const sub = SUBJECTS.find(x => x.id === parsed.subject);
+            const act = ACTIONS.find(x => x.id === parsed.action);
+            const scn = SCENES.find(x => x.id === parsed.scene);
+            const eff = EFFECTS.find(x => x.id === parsed.effect);
+            const sty = STYLES.find(x => x.id === parsed.style);
+
+            const tagsEl = document.getElementById('parsedTags');
+            let html = `
+                <span class="px-2.5 py-1 rounded-lg bg-pink-100 text-pink-700 text-xs font-extrabold">主角：${sub.icon} ${sub.name}</span>
+                <span class="px-2.5 py-1 rounded-lg bg-orange-100 text-orange-700 text-xs font-extrabold">動作：${act.icon} ${act.name}</span>
+                <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-700 text-xs font-extrabold">場景：${scn.icon} ${scn.name}</span>
+                <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-700 text-xs font-extrabold">特效：${eff.icon} ${eff.name}</span>
+                <span class="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-700 text-xs font-extrabold">畫風：${sty.icon} ${sty.name}</span>
+            `;
+            parsed.extraTags.forEach(tag => {
+                html += `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-extrabold">${tag}</span>`;
+            });
+            tagsEl.innerHTML = html;
+        }
+
+        /* =====================================================================
+           5. 向量場景繪圖引擎（6 種精細場景）
+           ===================================================================== */
+        function drawScene(ctx, sceneId, parsed, rand) {
+            const W = 600, H = 600;
+            const isNight = parsed.isNight || sceneId === 'space' || sceneId === 'harbour';
+
+            // 1. 天空漸層背景
+            const sky = ctx.createLinearGradient(0, 0, 0, H);
+            if (sceneId === 'space') {
+                sky.addColorStop(0, '#0F172A');
+                sky.addColorStop(0.55, '#1E1B4B');
+                sky.addColorStop(1, '#312E81');
+            } else if (sceneId === 'harbour') {
+                sky.addColorStop(0, '#0F172A');
+                sky.addColorStop(0.5, '#1E3A8A');
+                sky.addColorStop(1, '#312E81');
+            } else if (isNight) {
+                sky.addColorStop(0, '#0F172A');
+                sky.addColorStop(0.6, '#312E81');
+                sky.addColorStop(1, '#4338CA');
+            } else if (sceneId === 'candy') {
+                sky.addColorStop(0, '#FCE7F3');
+                sky.addColorStop(0.6, '#FBCFE8');
+                sky.addColorStop(1, '#FEF08A');
+            } else if (sceneId === 'beach') {
+                sky.addColorStop(0, '#38BDF8');
+                sky.addColorStop(0.6, '#BAE6FD');
+                sky.addColorStop(1, '#FEF3C7');
+            } else if (sceneId === 'castle') {
+                sky.addColorStop(0, '#818CF8');
+                sky.addColorStop(0.55, '#F5D0FE');
+                sky.addColorStop(1, '#FEF9C3');
+            } else {
+                // 魔法森林預設天空
+                sky.addColorStop(0, '#60A5FA');
+                sky.addColorStop(0.65, '#BAE6FD');
+                sky.addColorStop(1, '#DCFCE7');
+            }
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, W, H);
+
+            // 2. 太陽 / 月亮 / 星空
+            if (isNight) {
+                for (let i = 0; i < 48; i++) {
+                    const sx = rand() * W;
+                    const sy = rand() * 340;
+                    const sr = 1 + rand() * 2.5;
+                    ctx.fillStyle = `rgba(255, 255, 255, ${0.4 + rand() * 0.6})`;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                // 彎月
+                ctx.fillStyle = '#FEF08A';
+                ctx.beginPath();
+                ctx.arc(495, 92, 42, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = sceneId === 'space' ? '#0F172A' : '#1E293B';
+                ctx.beginPath();
+                ctx.arc(512, 82, 36, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                // 溫暖太陽
+                ctx.fillStyle = 'rgba(253, 224, 71, 0.32)';
+                ctx.beginPath();
+                ctx.arc(500, 95, 62, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#FDE047';
+                ctx.beginPath();
+                ctx.arc(500, 95, 40, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 蓬鬆白雲
+                for (let i = 0; i < 3; i++) {
+                    drawCloud(ctx, 75 + i * 175 + rand() * 45, 75 + rand() * 70, 0.75 + rand() * 0.45);
+                }
+            }
+
+            // 3. 依場景繪製專屬地景
+            if (sceneId === 'forest') {
+                // 遠山
+                ctx.fillStyle = isNight ? '#1E3A5F' : '#86EFAC';
+                ctx.beginPath();
+                ctx.moveTo(0, 420);
+                ctx.quadraticCurveTo(160, 290, 340, 410);
+                ctx.quadraticCurveTo(490, 310, 600, 400);
+                ctx.lineTo(600, 600); ctx.lineTo(0, 600); ctx.closePath();
+                ctx.fill();
+
+                // 草地
+                ctx.fillStyle = isNight ? '#14532D' : '#4ADE80';
+                ctx.beginPath();
+                ctx.ellipse(300, 560, 420, 175, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 左右森林大樹
+                [55, 130, 480, 550].forEach((tx, idx) => {
+                    const ty = 370 + (idx % 2) * 28;
+                    ctx.fillStyle = '#78350F';
+                    ctx.fillRect(tx - 11, ty, 22, 85);
+                    ctx.fillStyle = isNight ? '#166534' : '#16A34A';
+                    ctx.beginPath(); ctx.moveTo(tx, ty - 75); ctx.lineTo(tx - 48, ty + 18); ctx.lineTo(tx + 48, ty + 18); ctx.closePath(); ctx.fill();
+                    ctx.fillStyle = isNight ? '#15803D' : '#22C55E';
+                    ctx.beginPath(); ctx.moveTo(tx, ty - 108); ctx.lineTo(tx - 38, ty - 22); ctx.lineTo(tx + 38, ty - 22); ctx.closePath(); ctx.fill();
+                });
+
+                // 可愛小蘑菇與小花
+                for (let i = 0; i < 7; i++) {
+                    const fx = 55 + rand() * 490;
+                    const fy = 475 + rand() * 95;
+                    ctx.fillStyle = ['#F472B6', '#FACC15', '#FFFFFF', '#FB923C'][Math.floor(rand() * 4)];
+                    ctx.beginPath(); ctx.arc(fx, fy, 6, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+            else if (sceneId === 'space') {
+                // 土星環星球
+                ctx.save();
+                ctx.translate(125, 135);
+                ctx.fillStyle = '#F97316';
+                ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#FDE047'; ctx.lineWidth = 8;
+                ctx.beginPath(); ctx.ellipse(0, 4, 72, 18, -0.25, 0, Math.PI * 2); ctx.stroke();
+                ctx.restore();
+
+                // 藍色地球遠景
+                ctx.fillStyle = '#3B82F6';
+                ctx.beginPath(); ctx.arc(485, 220, 32, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#4ADE80';
+                ctx.beginPath(); ctx.arc(478, 212, 12, 0, Math.PI * 2); ctx.fill();
+
+                // 月球表面
+                ctx.fillStyle = '#CBD5E1';
+                ctx.beginPath();
+                ctx.ellipse(300, 575, 420, 175, 0, 0, Math.PI * 2);
+                ctx.fill();
+                // 隕石坑
+                ctx.fillStyle = '#94A3B8';
+                [[120, 505, 34, 14], [470, 520, 44, 16], [240, 555, 28, 11], [380, 480, 22, 9]].forEach(([cx, cy, rx, ry]) => {
+                    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+                });
+            }
+            else if (sceneId === 'beach') {
+                // 湛藍大海
+                ctx.fillStyle = isNight ? '#1E3A8A' : '#0EA5E9';
+                ctx.fillRect(0, 345, W, 115);
+                // 白色浪花
+                ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+                ctx.lineWidth = 4;
+                for (let i = 0; i < 5; i++) {
+                    const wy = 370 + i * 18;
+                    ctx.beginPath();
+                    ctx.moveTo(40 + i * 35, wy);
+                    ctx.quadraticCurveTo(100 + i * 35, wy - 8, 160 + i * 35, wy);
+                    ctx.stroke();
+                }
+                // 金黃沙灘
+                ctx.fillStyle = isNight ? '#B45309' : '#FDE68A';
+                ctx.beginPath();
+                ctx.ellipse(300, 560, 440, 155, 0, 0, Math.PI * 2);
+                ctx.fill();
+                // 椰子樹
+                ctx.strokeStyle = '#92400E'; ctx.lineWidth = 18; ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(80, 470); ctx.quadraticCurveTo(105, 360, 130, 265); ctx.stroke();
+                ctx.fillStyle = '#16A34A';
+                [-2.4, -1.5, -0.5, 0.3, 1.1].forEach(ang => {
+                    ctx.save();
+                    ctx.translate(130, 265);
+                    ctx.rotate(ang);
+                    ctx.beginPath(); ctx.ellipse(36, 0, 42, 13, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
+                });
+            }
+            else if (sceneId === 'castle') {
+                // 草坡
+                ctx.fillStyle = isNight ? '#1E293B' : '#86EFAC';
+                ctx.beginPath();
+                ctx.ellipse(300, 565, 430, 165, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 夢幻粉紫城堡
+                ctx.fillStyle = '#F8FAFC';
+                ctx.fillRect(190, 250, 220, 190);
+                // 塔樓
+                ctx.fillRect(145, 195, 62, 245);
+                ctx.fillRect(393, 195, 62, 245);
+                ctx.fillRect(262, 155, 76, 285);
+                // 彩色尖屋頂
+                ctx.fillStyle = '#EC4899';
+                [[176, 130, 138, 198, 214, 198], [424, 130, 386, 198, 462, 198]].forEach(([x1,y1,x2,y2,x3,y3]) => {
+                    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.lineTo(x3,y3); ctx.closePath(); ctx.fill();
+                });
+                ctx.fillStyle = '#8B5CF6';
+                ctx.beginPath(); ctx.moveTo(300, 75); ctx.lineTo(252, 158); ctx.lineTo(348, 158); ctx.closePath(); ctx.fill();
+                // 城堡大門
+                ctx.fillStyle = '#7C2D12';
+                ctx.beginPath(); ctx.arc(300, 395, 36, Math.PI, 0); ctx.lineTo(336, 440); ctx.lineTo(264, 440); ctx.closePath(); ctx.fill();
+            }
+            else if (sceneId === 'candy') {
+                // 草莓奶油丘陵
+                ctx.fillStyle = '#F9A8D4';
+                ctx.beginPath(); ctx.ellipse(150, 480, 230, 110, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#FDE047';
+                ctx.beginPath(); ctx.ellipse(460, 495, 250, 120, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#FBCFE8';
+                ctx.beginPath(); ctx.ellipse(300, 575, 420, 130, 0, 0, Math.PI * 2); ctx.fill();
+
+                // 彩色棒棒糖樹
+                [[95, 340, '#EC4899'], [505, 330, '#38BDF8'], [175, 390, '#A855F7']].forEach(([lx, ly, col]) => {
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(lx - 5, ly, 10, 115);
+                    ctx.fillStyle = col;
+                    ctx.beginPath(); ctx.arc(lx, ly, 34, 0, Math.PI * 2); ctx.fill();
+                    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 5;
+                    ctx.beginPath(); ctx.arc(lx, ly, 20, 0, Math.PI * 1.5); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(lx, ly, 9, 0, Math.PI * 1.5); ctx.stroke();
+                });
+            }
+            else if (sceneId === 'harbour') {
+                // 香港維港摩天大樓剪影與霓虹窗燈
+                const buildings = [
+                    [20, 230, 68, 190, '#1E293B'],
+                    [95, 175, 76, 245, '#0F172A'],
+                    [180, 145, 72, 275, '#1E293B'],
+                    [265, 195, 84, 225, '#0F172A'],
+                    [360, 130, 74, 290, '#1E293B'],
+                    [445, 185, 72, 235, '#0F172A'],
+                    [525, 220, 68, 200, '#1E293B']
+                ];
+                buildings.forEach(([bx, by, bw, bh, bcol]) => {
+                    ctx.fillStyle = bcol;
+                    ctx.fillRect(bx, by, bw, bh);
+                    // 發光窗戶
+                    for (let wy = by + 16; wy < by + bh - 20; wy += 20) {
+                        for (let wx = bx + 10; wx < bx + bw - 14; wx += 16) {
+                            if (rand() > 0.35) {
+                                ctx.fillStyle = rand() > 0.25 ? '#FDE047' : '#38BDF8';
+                                ctx.fillRect(wx, wy, 8, 10);
+                            }
+                        }
+                    }
+                });
+
+                // 維多利亞港海面與燈光倒影
+                const sea = ctx.createLinearGradient(0, 415, 0, 600);
+                sea.addColorStop(0, '#1E3A8A');
+                sea.addColorStop(1, '#0F172A');
+                ctx.fillStyle = sea;
+                ctx.fillRect(0, 415, W, 185);
+
+                for (let i = 0; i < 28; i++) {
+                    ctx.fillStyle = ['rgba(253,224,71,0.45)', 'rgba(56,189,248,0.45)', 'rgba(244,114,182,0.45)'][i % 3];
+                    ctx.fillRect(rand() * 560, 428 + rand() * 145, 22 + rand() * 42, 4);
+                }
+
+                // 海濱木板步道
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(0, 495, W, 105);
+                ctx.fillStyle = '#64748B';
+                ctx.fillRect(0, 492, W, 8);
+            }
+        }
+
+        function drawCloud(ctx, x, y, sc) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(sc, sc);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.beginPath();
+            ctx.arc(0, 0, 26, 0, Math.PI * 2);
+            ctx.arc(28, -8, 32, 0, Math.PI * 2);
+            ctx.arc(62, 0, 26, 0, Math.PI * 2);
+            ctx.arc(30, 12, 26, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        /* =====================================================================
+           6. 繪製 8 種超可愛向量主角（支援 6 種多元角色動作與道具）
+           ===================================================================== */
+        function drawCharacter(ctx, subjectId, x, y, sc, parsed, rand) {
+            const action = parsed.action || 'wave';
+
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(sc, sc);
+
+            // 1. 根據動作調整地面陰影大小與深淺（跳躍與飛行時影子變小變淡）
+            ctx.save();
+            const shadowScale = action === 'fly' ? 0.55 : (action === 'jump' ? 0.68 : 1.0);
+            const shadowAlpha = action === 'fly' ? 0.1 : (action === 'jump' ? 0.12 : 0.18);
+            ctx.fillStyle = `rgba(15, 23, 42, ${shadowAlpha})`;
+            ctx.beginPath();
+            ctx.ellipse(0, 118, 85 * shadowScale, 20 * shadowScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 2. 睡覺動作的軟綿綿小枕頭背景
+            if (action === 'sleep') {
+                ctx.save();
+                ctx.fillStyle = '#E0E7FF';
+                ctx.strokeStyle = '#A5B4FC';
+                ctx.lineWidth = 4;
+                roundRect(ctx, -108, 45, 216, 72, 34);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 3. 根據動作套用角色整體高度、傾斜角度與飛行速度線
+            ctx.save();
+            if (action === 'jump') {
+                ctx.translate(0, -68);
+                ctx.rotate(-0.08);
+            } else if (action === 'fly') {
+                ctx.translate(8, -82);
+                ctx.rotate(0.18);
+                // 飛行速度風線
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.lineWidth = 5;
+                ctx.lineCap = 'round';
+                [[-155, -20, -95, -5], [-165, 25, -105, 38], [-140, 72, -88, 78]].forEach(([x1, y1, x2, y2]) => {
+                    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+                });
+                // 飄揚紅披風
+                ctx.fillStyle = '#EF4444';
+                ctx.beginPath();
+                ctx.moveTo(-18, -5);
+                ctx.quadraticCurveTo(-95, -10, -142, 48);
+                ctx.quadraticCurveTo(-85, 76, -24, 58);
+                ctx.closePath();
+                ctx.fill();
+            } else if (action === 'dance') {
+                ctx.translate(0, -16);
+                ctx.rotate(rand() > 0.5 ? 0.13 : -0.13);
+            } else if (action === 'sleep') {
+                ctx.translate(0, 18);
+                ctx.rotate(-0.12);
+            }
+
+            const cOverride = parsed.colorOverride;
+            const happy = parsed.isHappy || action === 'jump' || action === 'dance';
+
+            // 4. 動作專用背景小手或輔助肢體
+            const drawActionArms = (armColor) => {
+                ctx.save();
+                ctx.fillStyle = armColor;
+                if (action === 'wave') {
+                    // 右手高高舉起開心招手
+                    ctx.beginPath(); ctx.ellipse(76, -6, 18, 34, 0.55, 0, Math.PI * 2); ctx.fill();
+                    // 招手晃動線條
+                    ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+                    ctx.beginPath(); ctx.arc(96, -28, 16, -0.9, 0.6); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(102, -32, 24, -0.8, 0.5); ctx.stroke();
+                } else if (action === 'jump' || action === 'dance') {
+                    // 雙手開心高舉
+                    ctx.beginPath(); ctx.ellipse(-74, -8, 17, 34, -0.65, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.ellipse(74, -8, 17, 34, 0.65, 0, Math.PI * 2); ctx.fill();
+                } else if (action === 'fly') {
+                    // 超人式單手向前伸直飛行
+                    ctx.beginPath(); ctx.ellipse(74, -18, 34, 15, -0.35, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.restore();
+            };
+
+            if (subjectId === 'cat') {
+                const fur = cOverride || (rand() > 0.5 ? '#FB923C' : '#F8FAFC');
+                const innerEar = '#FDA4AF';
+                drawActionArms(fur);
+                // 尾巴
+                ctx.strokeStyle = fur; ctx.lineWidth = 18; ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(55, 70); ctx.quadraticCurveTo(118, 55, 102, -5); ctx.stroke();
+                // 身體
+                ctx.fillStyle = fur;
+                ctx.beginPath(); ctx.ellipse(0, 48, 62, 68, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#FFF7ED';
+                ctx.beginPath(); ctx.ellipse(0, 58, 36, 42, 0, 0, Math.PI * 2); ctx.fill();
+                // 耳朵
+                ctx.fillStyle = fur;
+                ctx.beginPath(); ctx.moveTo(-64, -45); ctx.lineTo(-52, -115); ctx.lineTo(-12, -72); ctx.closePath(); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(64, -45); ctx.lineTo(52, -115); ctx.lineTo(12, -72); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = innerEar;
+                ctx.beginPath(); ctx.moveTo(-54, -54); ctx.lineTo(-47, -96); ctx.lineTo(-22, -70); ctx.closePath(); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(54, -54); ctx.lineTo(47, -96); ctx.lineTo(22, -70); ctx.closePath(); ctx.fill();
+                // 圓頭
+                ctx.fillStyle = fur;
+                ctx.beginPath(); ctx.ellipse(0, -35, 74, 62, 0, 0, Math.PI * 2); ctx.fill();
+                // 鬍鬚
+                ctx.strokeStyle = '#475569'; ctx.lineWidth = 3;
+                [[-52, -26, -88, -32], [-52, -16, -86, -12], [52, -26, 88, -32], [52, -16, 86, -12]].forEach(([x1, y1, x2, y2]) => {
+                    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+                });
+                drawCuteFace(ctx, 0, -32, happy, '#FB7185', action);
+            }
+            else if (subjectId === 'dog') {
+                const fur = cOverride || '#D97706';
+                drawActionArms(fur);
+                // 垂耳朵
+                ctx.fillStyle = '#92400E';
+                ctx.beginPath(); ctx.ellipse(-74, -22, 24, 52, 0.25, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(74, -22, 24, 52, -0.25, 0, Math.PI * 2); ctx.fill();
+                // 身體
+                ctx.fillStyle = fur;
+                ctx.beginPath(); ctx.ellipse(0, 48, 65, 65, 0, 0, Math.PI * 2); ctx.fill();
+                // 紅色項圈與小鈴鐺
+                ctx.strokeStyle = '#EF4444'; ctx.lineWidth = 14;
+                ctx.beginPath(); ctx.arc(0, -10, 56, 0.35, Math.PI - 0.35); ctx.stroke();
+                ctx.fillStyle = '#FACC15';
+                ctx.beginPath(); ctx.arc(0, 46, 12, 0, Math.PI * 2); ctx.fill();
+                // 頭部
+                ctx.fillStyle = fur;
+                ctx.beginPath(); ctx.ellipse(0, -38, 72, 62, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#FEF3C7';
+                ctx.beginPath(); ctx.ellipse(0, -18, 34, 24, 0, 0, Math.PI * 2); ctx.fill();
+                drawCuteFace(ctx, 0, -32, true, '#1E293B', action);
+                if (action !== 'sleep') {
+                    ctx.fillStyle = '#FB7185';
+                    ctx.beginPath(); ctx.arc(0, -2, 10, 0, Math.PI); ctx.fill();
+                }
+            }
+            else if (subjectId === 'dino') {
+                const skin = cOverride || '#22C55E';
+                drawActionArms(skin);
+                // 背部小刺
+                ctx.fillStyle = '#FACC15';
+                [[-62, -65], [-74, -25], [-75, 18], [-64, 55]].forEach(([sx, sy]) => {
+                    ctx.beginPath(); ctx.arc(sx, sy, 15, 0, Math.PI * 2); ctx.fill();
+                });
+                // 粗尾巴
+                ctx.fillStyle = skin;
+                ctx.beginPath(); ctx.moveTo(-45, 50); ctx.quadraticCurveTo(-135, 75, -125, 22); ctx.quadraticCurveTo(-85, 38, -40, 20); ctx.fill();
+                // 身體
+                ctx.beginPath(); ctx.ellipse(0, 45, 68, 68, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#FEF08A';
+                ctx.beginPath(); ctx.ellipse(14, 52, 40, 48, 0, 0, Math.PI * 2); ctx.fill();
+                // 大恐龍頭
+                ctx.fillStyle = skin;
+                ctx.beginPath(); ctx.ellipse(12, -45, 75, 58, -0.05, 0, Math.PI * 2); ctx.fill();
+                // 小短手
+                ctx.beginPath(); ctx.ellipse(58, 32, 22, 11, 0.3, 0, Math.PI * 2); ctx.fill();
+                drawCuteFace(ctx, 18, -45, happy, '#15803D', action);
+            }
+            else if (subjectId === 'robot') {
+                const metal = cOverride || '#60A5FA';
+                drawActionArms('#94A3B8');
+                // 天線
+                ctx.strokeStyle = '#64748B'; ctx.lineWidth = 8;
+                ctx.beginPath(); ctx.moveTo(0, -95); ctx.lineTo(0, -135); ctx.stroke();
+                ctx.fillStyle = '#F43F5E';
+                ctx.beginPath(); ctx.arc(0, -142, 13, 0, Math.PI * 2); ctx.fill();
+                // 身體方塊
+                ctx.fillStyle = metal;
+                roundRect(ctx, -62, 0, 124, 108, 22); ctx.fill();
+                // 胸口儀表板
+                ctx.fillStyle = '#1E293B';
+                roundRect(ctx, -38, 22, 76, 52, 12); ctx.fill();
+                ctx.fillStyle = '#34D399';
+                ctx.beginPath(); ctx.arc(-16, 48, 9, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#FACC15';
+                ctx.beginPath(); ctx.arc(12, 48, 9, 0, Math.PI * 2); ctx.fill();
+                // 頭部方塊
+                ctx.fillStyle = metal;
+                roundRect(ctx, -68, -98, 136, 92, 24); ctx.fill();
+                ctx.fillStyle = '#0F172A';
+                roundRect(ctx, -52, -82, 104, 60, 14); ctx.fill();
+                ctx.strokeStyle = '#38BDF8'; ctx.fillStyle = '#38BDF8'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+                if (action === 'sleep') {
+                    ctx.beginPath(); ctx.moveTo(-32, -55); ctx.lineTo(-12, -55); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(12, -55); ctx.lineTo(32, -55); ctx.stroke();
+                } else {
+                    ctx.beginPath(); ctx.arc(-22, -55, 11, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(22, -55, 11, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(0, -45, 16, 0.2, Math.PI - 0.2); ctx.stroke();
+                }
+            }
+            else if (subjectId === 'unicorn') {
+                const bodyCol = cOverride || '#FFFFFF';
+                drawActionArms(bodyCol);
+                // 彩虹鬃毛
+                ['#F472B6', '#C084FC', '#38BDF8', '#FACC15'].forEach((mc, idx) => {
+                    ctx.fillStyle = mc;
+                    ctx.beginPath(); ctx.arc(-58, -55 + idx * 24, 24, 0, Math.PI * 2); ctx.fill();
+                });
+                // 身體與小翅膀
+                ctx.fillStyle = bodyCol;
+                ctx.beginPath(); ctx.ellipse(0, 50, 66, 62, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#FBCFE8';
+                ctx.beginPath(); ctx.ellipse(-55, 35, 34, 18, -0.4, 0, Math.PI * 2); ctx.fill();
+                // 頭部
+                ctx.fillStyle = bodyCol;
+                ctx.beginPath(); ctx.ellipse(4, -36, 68, 58, 0, 0, Math.PI * 2); ctx.fill();
+                // 金色獨角
+                ctx.fillStyle = '#FACC15';
+                ctx.beginPath(); ctx.moveTo(-14, -85); ctx.lineTo(4, -150); ctx.lineTo(22, -85); ctx.closePath(); ctx.fill();
+                // 耳朵
+                ctx.fillStyle = bodyCol;
+                ctx.beginPath(); ctx.ellipse(-42, -86, 14, 26, -0.35, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(48, -86, 14, 26, 0.35, 0, Math.PI * 2); ctx.fill();
+                drawCuteFace(ctx, 6, -34, happy, '#F472B6', action);
+            }
+            else if (subjectId === 'rabbit') {
+                const fur = cOverride || '#FFF1F2';
+                drawActionArms(fur);
+                // 長耳朵
+                ctx.fillStyle = fur;
+                ctx.beginPath(); ctx.ellipse(-34, -108, 22, 62, -0.15, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(34, -108, 22, 62, 0.15, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#FDA4AF';
+                ctx.beginPath(); ctx.ellipse(-34, -106, 11, 42, -0.15, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(34, -106, 11, 42, 0.15, 0, Math.PI * 2); ctx.fill();
+                // 身體與頭
+                ctx.fillStyle = fur;
+                ctx.beginPath(); ctx.ellipse(0, 50, 62, 65, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(0, -32, 70, 58, 0, 0, Math.PI * 2); ctx.fill();
+                // 小紅蘿蔔
+                ctx.fillStyle = '#FB923C';
+                ctx.beginPath(); ctx.moveTo(45, 50); ctx.lineTo(92, 32); ctx.lineTo(75, 76); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#22C55E';
+                ctx.beginPath(); ctx.arc(88, 32, 10, 0, Math.PI * 2); ctx.fill();
+                drawCuteFace(ctx, 0, -30, happy, '#FB7185', action);
+            }
+            else if (subjectId === 'astronaut') {
+                const suit = cOverride || '#F8FAFC';
+                drawActionArms(suit);
+                // 太空背包
+                ctx.fillStyle = '#CBD5E1';
+                roundRect(ctx, -78, -5, 156, 90, 20); ctx.fill();
+                // 太空衣身體
+                ctx.fillStyle = suit;
+                roundRect(ctx, -58, 0, 116, 108, 30); ctx.fill();
+                // 胸口徽章
+                ctx.fillStyle = '#3B82F6';
+                roundRect(ctx, -30, 26, 60, 34, 8); ctx.fill();
+                ctx.fillStyle = '#FACC15';
+                ctx.beginPath(); ctx.arc(0, 43, 8, 0, Math.PI * 2); ctx.fill();
+                // 頭盔與面罩
+                ctx.fillStyle = suit;
+                ctx.beginPath(); ctx.arc(0, -45, 74, 0, Math.PI * 2); ctx.fill();
+                const visor = ctx.createLinearGradient(-45, -80, 45, -10);
+                visor.addColorStop(0, '#1E293B'); visor.addColorStop(1, '#3B82F6');
+                ctx.fillStyle = visor;
+                ctx.beginPath(); ctx.ellipse(0, -42, 54, 42, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = 'rgba(255,255,255,0.45)';
+                ctx.beginPath(); ctx.ellipse(-22, -62, 16, 8, -0.5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#FDE047'; ctx.strokeStyle = '#FDE047'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+                if (action === 'sleep') {
+                    ctx.beginPath(); ctx.arc(-18, -42, 7, 0.1, Math.PI - 0.1); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(18, -42, 7, 0.1, Math.PI - 0.1); ctx.stroke();
+                } else {
+                    ctx.beginPath(); ctx.arc(-18, -42, 6, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(18, -42, 6, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(0, -34, 12, 0.2, Math.PI - 0.2); ctx.stroke();
+                }
+            }
+            else if (subjectId === 'dragon') {
+                const scale = cOverride || '#F97316';
+                drawActionArms(scale);
+                // 小翅膀
+                ctx.fillStyle = '#FACC15';
+                ctx.beginPath(); ctx.moveTo(-45, 10); ctx.lineTo(-125, -45); ctx.lineTo(-105, 45); ctx.closePath(); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(45, 10); ctx.lineTo(125, -45); ctx.lineTo(105, 45); ctx.closePath(); ctx.fill();
+                // 身體
+                ctx.fillStyle = scale;
+                ctx.beginPath(); ctx.ellipse(0, 48, 65, 65, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#FEF08A';
+                ctx.beginPath(); ctx.ellipse(0, 56, 38, 45, 0, 0, Math.PI * 2); ctx.fill();
+                // 龍角
+                ctx.fillStyle = '#FDE047';
+                ctx.beginPath(); ctx.moveTo(-42, -80); ctx.lineTo(-56, -125); ctx.lineTo(-18, -92); ctx.closePath(); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(42, -80); ctx.lineTo(56, -125); ctx.lineTo(18, -92); ctx.closePath(); ctx.fill();
+                // 頭
+                ctx.fillStyle = scale;
+                ctx.beginPath(); ctx.ellipse(0, -36, 74, 60, 0, 0, Math.PI * 2); ctx.fill();
+                drawCuteFace(ctx, 0, -34, happy, '#9A3412', action);
+            }
+
+            // 5. 動作專屬前景道具與動態特效
+            if (action === 'read') {
+                // 捧在胸前的彩色故事書
+                ctx.save();
+                ctx.translate(0, 46);
+                ctx.fillStyle = '#4F46E5';
+                roundRect(ctx, -64, -22, 128, 66, 10); ctx.fill();
+                ctx.fillStyle = '#FFFBEB';
+                roundRect(ctx, -56, -16, 52, 54, 6); ctx.fill();
+                roundRect(ctx, 4, -16, 52, 54, 6); ctx.fill();
+                ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 3;
+                [-6, 8, 22].forEach(ly => {
+                    ctx.beginPath(); ctx.moveTo(-46, ly); ctx.lineTo(-14, ly); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(14, ly); ctx.lineTo(46, ly); ctx.stroke();
+                });
+                ctx.restore();
+            } else if (action === 'dance') {
+                // 飄動的彩色音符
+                ctx.save();
+                ctx.font = 'bold 34px sans-serif';
+                ctx.fillStyle = '#EC4899'; ctx.fillText('🎵', -122, -62);
+                ctx.fillStyle = '#8B5CF6'; ctx.fillText('🎶', 92, -78);
+                ctx.fillStyle = '#F59E0B'; ctx.fillText('🎵', 98, 25);
+                ctx.restore();
+            } else if (action === 'sleep') {
+                // 浮動的 Zzz
+                ctx.save();
+                ctx.fillStyle = '#4F46E5';
+                ctx.font = '900 24px sans-serif'; ctx.fillText('Z', 68, -76);
+                ctx.font = '900 32px sans-serif'; ctx.fillText('Z', 92, -104);
+                ctx.font = '900 40px sans-serif'; ctx.fillText('z', 120, -134);
+                ctx.restore();
+            } else if (action === 'jump') {
+                // 向上跳躍動感線
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.lineWidth = 5; ctx.lineCap = 'round';
+                [[-55, 118, -55, 152], [0, 126, 0, 164], [55, 118, 55, 152]].forEach(([x1, y1, x2, y2]) => {
+                    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+                });
+                ctx.restore();
+            }
+
+            // 6. 如果學生輸入「皇冠」，戴上閃亮皇冠
+            if (parsed.hasCrown) {
+                ctx.save();
+                ctx.translate(0, -112);
+                ctx.fillStyle = '#FACC15';
+                ctx.strokeStyle = '#CA8A04'; ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(-36, 18); ctx.lineTo(-42, -22); ctx.lineTo(-16, 0);
+                ctx.lineTo(0, -32); ctx.lineTo(16, 0); ctx.lineTo(42, -22); ctx.lineTo(36, 18);
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#EF4444';
+                ctx.beginPath(); ctx.arc(0, 2, 6, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+
+            ctx.restore();
+            ctx.restore();
+        }
+
+        function drawCuteFace(ctx, cx, cy, isHappy, noseColor, action = 'wave') {
+            if (action === 'sleep') {
+                ctx.strokeStyle = '#1E293B'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.arc(cx - 26, cy - 2, 10, 0.15, Math.PI - 0.15); ctx.stroke();
+                ctx.beginPath(); ctx.arc(cx + 26, cy - 2, 10, 0.15, Math.PI - 0.15); ctx.stroke();
+            } else if (isHappy) {
+                ctx.strokeStyle = '#1E293B'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.arc(cx - 26, cy - 4, 11, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+                ctx.beginPath(); ctx.arc(cx + 26, cy - 4, 11, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+            } else {
+                ctx.fillStyle = '#1E293B';
+                ctx.beginPath(); ctx.arc(cx - 26, cy - 6, 10, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(cx + 26, cy - 6, 10, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath(); ctx.arc(cx - 29, cy - 10, 3.8, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(cx + 23, cy - 10, 3.8, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // 看書時戴上可愛圓框小眼鏡
+            if (action === 'read') {
+                ctx.strokeStyle = '#4338CA'; ctx.lineWidth = 3.5;
+                ctx.beginPath(); ctx.arc(cx - 26, cy - 5, 16, 0, Math.PI * 2); ctx.stroke();
+                ctx.beginPath(); ctx.arc(cx + 26, cy - 5, 16, 0, Math.PI * 2); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(cx - 10, cy - 5); ctx.lineTo(cx + 10, cy - 5); ctx.stroke();
+            }
+
+            // 腮紅
+            ctx.fillStyle = 'rgba(244, 114, 182, 0.45)';
+            ctx.beginPath(); ctx.ellipse(cx - 42, cy + 10, 12, 7, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(cx + 42, cy + 10, 12, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+            // 鼻子與微笑
+            ctx.fillStyle = noseColor;
+            ctx.beginPath(); ctx.ellipse(cx, cy + 6, 7, 5, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#1E293B'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(cx - 8, cy + 14, 8, 0.1, Math.PI - 0.1); ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx + 8, cy + 14, 8, 0.1, Math.PI - 0.1); ctx.stroke();
+        }
+
+        /* =====================================================================
+           7. 魔法元素特效層（6 種特效）
+           ===================================================================== */
+        function drawEffect(ctx, effectId, rand) {
+            if (effectId === 'rainbow') {
+                const colors = ['#EF4444', '#F97316', '#FACC15', '#22C55E', '#3B82F6', '#8B5CF6'];
+                ctx.save();
+                ctx.globalAlpha = 0.72;
+                colors.forEach((col, i) => {
+                    ctx.strokeStyle = col;
+                    ctx.lineWidth = 14;
+                    ctx.beginPath();
+                    ctx.arc(300, 420, 290 - i * 14, Math.PI * 1.05, Math.PI * 1.95);
+                    ctx.stroke();
+                });
+                ctx.restore();
+            } else if (effectId === 'stars') {
+                for (let i = 0; i < 22; i++) {
+                    drawStar(ctx, 40 + rand() * 520, 40 + rand() * 480, 7 + rand() * 12, i % 2 === 0 ? '#FDE047' : '#FFFFFF');
+                }
+            } else if (effectId === 'bubbles') {
+                for (let i = 0; i < 24; i++) {
+                    const bx = 40 + rand() * 520;
+                    const by = 40 + rand() * 500;
+                    const br = 10 + rand() * 24;
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                    ctx.beginPath(); ctx.arc(bx - br * 0.35, by - br * 0.35, br * 0.22, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
+                }
+            } else if (effectId === 'hearts') {
+                const heartCols = ['#F43F5E', '#EC4899', '#FB7185', '#F472B6'];
+                for (let i = 0; i < 18; i++) {
+                    drawHeart(ctx, 45 + rand() * 510, 45 + rand() * 480, 10 + rand() * 14, heartCols[i % heartCols.length]);
+                }
+            } else if (effectId === 'fireworks') {
+                const centers = [[130, 125, '#F43F5E'], [470, 130, '#38BDF8'], [300, 95, '#FACC15']];
+                centers.forEach(([fx, fy, col]) => {
+                    ctx.save();
+                    ctx.strokeStyle = col;
+                    ctx.lineWidth = 3.5;
+                    ctx.lineCap = 'round';
+                    for (let a = 0; a < 14; a++) {
+                        const ang = (Math.PI * 2 / 14) * a;
+                        const len = 34 + rand() * 30;
+                        ctx.beginPath();
+                        ctx.moveTo(fx + Math.cos(ang) * 10, fy + Math.sin(ang) * 10);
+                        ctx.lineTo(fx + Math.cos(ang) * len, fy + Math.sin(ang) * len);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                });
+            } else if (effectId === 'snow') {
+                for (let i = 0; i < 45; i++) {
+                    ctx.fillStyle = `rgba(255, 255, 255, ${0.65 + rand() * 0.35})`;
+                    ctx.beginPath();
+                    ctx.arc(rand() * 600, rand() * 580, 3 + rand() * 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        function drawStar(ctx, cx, cy, r, color) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            for (let i = 0; i < 5; i++) {
+                ctx.lineTo(Math.cos((18 + i * 72) * Math.PI / 180) * r, -Math.sin((18 + i * 72) * Math.PI / 180) * r);
+                ctx.lineTo(Math.cos((54 + i * 72) * Math.PI / 180) * (r * 0.45), -Math.sin((54 + i * 72) * Math.PI / 180) * (r * 0.45));
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawHeart(ctx, x, y, size, color) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(0, size * 0.35);
+            ctx.bezierCurveTo(-size, -size * 0.4, -size * 0.5, -size * 1.2, 0, -size * 0.45);
+            ctx.bezierCurveTo(size * 0.5, -size * 1.2, size, -size * 0.4, 0, size * 0.35);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        /* =====================================================================
+           8. 真實畫風濾鏡後製（水彩 / 像素 / 蠟筆 / 霓虹 / 油畫）
+           ===================================================================== */
+        function applyArtStyle(ctx, styleId, rand) {
+            const W = 600, H = 600;
+            if (styleId === 'pixel') {
+                // 像素電玩風：先縮小再關閉平滑放大
+                const small = document.createElement('canvas');
+                small.width = 68;
+                small.height = 68;
+                const sCtx = small.getContext('2d');
+                sCtx.imageSmoothingEnabled = false;
+                sCtx.drawImage(ctx.canvas, 0, 0, 68, 68);
+                ctx.save();
+                ctx.imageSmoothingEnabled = false;
+                ctx.clearRect(0, 0, W, H);
+                ctx.drawImage(small, 0, 0, W, H);
+                ctx.restore();
+            } else if (styleId === 'watercolor') {
+                // 柔和水彩紙張感與光暈邊框
+                ctx.save();
+                const vig = ctx.createRadialGradient(300, 300, 180, 300, 300, 420);
+                vig.addColorStop(0, 'rgba(255,255,255,0)');
+                vig.addColorStop(1, 'rgba(255,250,240,0.38)');
+                ctx.fillStyle = vig;
+                ctx.fillRect(0, 0, W, H);
+                for (let i = 0; i < 60; i++) {
+                    ctx.fillStyle = `rgba(255,255,255,${0.04 + rand() * 0.05})`;
+                    ctx.beginPath();
+                    ctx.arc(rand() * W, rand() * H, 15 + rand() * 35, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            } else if (styleId === 'crayon') {
+                // 蠟筆斜線肌理
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+                ctx.lineWidth = 2;
+                for (let i = 0; i < 420; i++) {
+                    const cx = rand() * W;
+                    const cy = rand() * H;
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy);
+                    ctx.lineTo(cx + 12 + rand() * 14, cy - 8 - rand() * 10);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            } else if (styleId === 'neon') {
+                // 夢幻霓虹發光與紫藍氛圍
+                ctx.save();
+                ctx.fillStyle = 'rgba(79, 70, 229, 0.22)';
+                ctx.fillRect(0, 0, W, H);
+                ctx.strokeStyle = '#F472B6';
+                ctx.lineWidth = 10;
+                roundRect(ctx, 14, 14, W - 28, H - 28, 22);
+                ctx.stroke();
+                ctx.strokeStyle = '#38BDF8';
+                ctx.lineWidth = 4;
+                roundRect(ctx, 24, 24, W - 48, H - 48, 16);
+                ctx.stroke();
+                ctx.restore();
+            } else if (styleId === 'oil') {
+                // 古典油畫暖色調與筆觸點綴
+                ctx.save();
+                ctx.fillStyle = 'rgba(180, 83, 9, 0.12)';
+                ctx.fillRect(0, 0, W, H);
+                for (let i = 0; i < 240; i++) {
+                    ctx.fillStyle = `rgba(255, 248, 220, ${0.06 + rand() * 0.08})`;
+                    ctx.beginPath();
+                    ctx.ellipse(rand() * W, rand() * H, 12 + rand() * 14, 4, rand() * Math.PI, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.strokeStyle = 'rgba(120, 53, 15, 0.35)';
+                ctx.lineWidth = 18;
+                ctx.strokeRect(0, 0, W, H);
+                ctx.restore();
+            }
+        }
+
+        /* =====================================================================
+           9. 模擬真實 AI 擴散動畫（Diffusion Process）
+           ===================================================================== */
+        function buildNoiseTexture() {
+            const imgData = noiseCtx.createImageData(150, 150);
+            const data = imgData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                data[i] = Math.floor(Math.random() * 256);
+                data[i + 1] = Math.floor(Math.random() * 256);
+                data[i + 2] = Math.floor(Math.random() * 256);
+                data[i + 3] = 255;
+            }
+            noiseCtx.putImageData(imgData, 0, 0);
+        }
+
+        function startGeneration() {
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+
+            const promptText = document.getElementById('customPromptInput').value.trim();
+            const parsed = parsePrompt(promptText);
+            updateParsedTagsUI(parsed);
+            document.getElementById('seedBadge').textContent = `創意種子 #${state.seed}`;
+
+            // 先在離屏畫布完成高品質繪圖
+            const rand = createSeededRandom(state.seed);
+            finalCtx.clearRect(0, 0, 600, 600);
+            drawScene(finalCtx, parsed.scene, parsed, rand);
+            if (parsed.effect === 'rainbow') {
+                drawEffect(finalCtx, 'rainbow', rand);
+            }
+            drawCharacter(finalCtx, parsed.subject, 300, 365, 1.05 * parsed.scaleMod, parsed, rand);
+            if (parsed.effect !== 'rainbow') {
+                drawEffect(finalCtx, parsed.effect, rand);
+            }
+            applyArtStyle(finalCtx, parsed.style, rand);
+
+            // 啟動擴散動畫（約 1.2 秒，適合小學課堂節奏）
+            const mainCanvas = document.getElementById('artCanvas');
+            const mainCtx = mainCanvas.getContext('2d');
+            const overlay = document.getElementById('loadingOverlay');
+            const bar = document.getElementById('loadingBar');
+            const stageText = document.getElementById('loadingStageText');
+            const pctText = document.getElementById('loadingPercentText');
+
+            state.isGenerating = true;
+            overlay.classList.remove('hidden');
+            playPopSound(480);
+
+            const duration = 1150;
+            const startTime = performance.now();
+
+            function step(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const percent = Math.round(progress * 100);
+
+                bar.style.width = `${percent}%`;
+                pctText.textContent = `${percent}%`;
+
+                if (progress < 0.35) {
+                    stageText.textContent = '1/3 正在灑上魔法雜訊...';
+                } else if (progress < 0.72) {
+                    stageText.textContent = '2/3 AI 正在辨識主角與動作...';
+                } else {
+                    stageText.textContent = '3/3 加上神奇畫風與魔法特效！';
+                }
+
+                // 雜訊逐漸淡出、真實圖案逐漸清晰
+                mainCtx.clearRect(0, 0, 600, 600);
+
+                // 低解析度漸進清晰效果
+                const pixelRes = Math.max(18, Math.floor(18 + progress * progress * 582));
+                if (progress < 0.96) {
+                    const tmp = document.createElement('canvas');
+                    tmp.width = pixelRes;
+                    tmp.height = pixelRes;
+                    const tCtx = tmp.getContext('2d');
+                    tCtx.drawImage(finalOffscreen, 0, 0, pixelRes, pixelRes);
+                    mainCtx.imageSmoothingEnabled = progress > 0.5;
+                    mainCtx.drawImage(tmp, 0, 0, 600, 600);
+
+                    buildNoiseTexture();
+                    mainCtx.save();
+                    mainCtx.globalAlpha = Math.max(0, (1 - progress) * 0.78);
+                    mainCtx.drawImage(noiseOffscreen, 0, 0, 600, 600);
+                    mainCtx.restore();
+                } else {
+                    mainCtx.imageSmoothingEnabled = true;
+                    mainCtx.drawImage(finalOffscreen, 0, 0, 600, 600);
+                }
+
+                if (progress < 1) {
+                    animationFrameId = requestAnimationFrame(step);
+                } else {
+                    state.isGenerating = false;
+                    overlay.classList.add('hidden');
+                    playSuccessChime();
+                    saveToGallery(promptText, state.seed, mainCanvas.toDataURL('image/png'));
+                }
+            }
+
+            animationFrameId = requestAnimationFrame(step);
+        }
+
+        /* =====================================================================
+           10. 我的小小畫廊與拍立得紀念卡片匯出
+           ===================================================================== */
+        function saveToGallery(promptText, seed, dataUrl) {
+            // 避免連續重複儲存同一張
+            if (state.gallery.length > 0 && state.gallery[0].prompt === promptText && state.gallery[0].seed === seed) {
+                return;
+            }
+            state.gallery.unshift({
+                prompt: promptText,
+                seed: seed,
+                dataUrl: dataUrl
+            });
+            if (state.gallery.length > 12) {
+                state.gallery.pop();
+            }
+            renderGallery();
+        }
+
+        function renderGallery() {
+            const grid = document.getElementById('galleryGrid');
+            document.getElementById('galleryCount').textContent = `${state.gallery.length} 張作品`;
+            grid.innerHTML = '';
+
+            state.gallery.forEach((item) => {
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'group text-left bg-slate-50 hover:bg-indigo-50 rounded-2xl p-2 border-2 border-slate-100 hover:border-indigo-300 transition shadow-sm';
+                card.innerHTML = `
+                    <div class="aspect-square rounded-xl overflow-hidden bg-white mb-2">
+                        <img src="${item.dataUrl}" alt="AI 畫作" class="w-full h-full object-cover group-hover:scale-105 transition duration-200">
+                    </div>
+                    <p class="text-xs font-bold text-slate-700 line-clamp-2 leading-snug">${item.prompt}</p>
+                    <p class="text-[11px] font-extrabold text-indigo-500 mt-1">種子 #${item.seed}</p>
+                `;
+                card.addEventListener('click', () => {
+                    state.seed = item.seed;
+                    document.getElementById('customPromptInput').value = item.prompt;
+                    playPopSound(620);
+                    startGeneration();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+                grid.appendChild(card);
+            });
+        }
+
+        function downloadPolaroidCard() {
+            try {
+                const artCanvas = document.getElementById('artCanvas');
+                const exportCanvas = document.createElement('canvas');
+                exportCanvas.width = 680;
+                exportCanvas.height = 770;
+                const eCtx = exportCanvas.getContext('2d');
+
+                // 白色拍立得相紙底色
+                eCtx.fillStyle = '#FFFFFF';
+                eCtx.fillRect(0, 0, 680, 770);
+
+                // 外框淡紫裝飾線
+                eCtx.strokeStyle = '#E0E7FF';
+                eCtx.lineWidth = 6;
+                eCtx.strokeRect(12, 12, 656, 746);
+
+                // 貼上 600x600 主畫布作品
+                eCtx.drawImage(artCanvas, 40, 40, 600, 600);
+                eCtx.strokeStyle = '#CBD5E1';
+                eCtx.lineWidth = 2;
+                eCtx.strokeRect(40, 40, 600, 600);
+
+                // 底部寫上提示詞、學校名稱與小畫家姓名
+                const promptText = document.getElementById('customPromptInput').value.trim();
+                const studentName = document.getElementById('studentNameInput').value.trim();
+
+                eCtx.fillStyle = '#312E81';
+                eCtx.font = 'bold 22px "Noto Sans TC", "PingFang HK", sans-serif';
+                const clippedPrompt = promptText.length > 26 ? `${promptText.slice(0, 26)}...` : promptText;
+                eCtx.fillText(`🎨 魔法咒語：${clippedPrompt}`, 42, 690);
+
+                eCtx.fillStyle = '#475569';
+                eCtx.font = 'bold 18px "Noto Sans TC", "PingFang HK", sans-serif';
+                const authorLabel = studentName ? `小畫家：${studentName}  •  ` : '';
+                eCtx.fillText(`🏫 英皇書院同學會小學  •  ${authorLabel}創意種子 #${state.seed}`, 42, 730);
+
+                const link = document.createElement('a');
+                link.download = `英皇書院同學會小學_AI畫作_${studentName || state.seed}.png`;
+                link.href = exportCanvas.toDataURL('image/png');
+                link.click();
+
+                playPopSound(780);
+                showToast('太棒了！作品已下載成專屬紀念卡片！', '🎉');
+            } catch (err) {
+                showToast('下載時發生一點小問題，請再試一次！', '⚠️');
+            }
+        }
+
+        /* =====================================================================
+           11. 初始化事件綁定
+           ===================================================================== */
+        window.onload = function () {
+            try {
+                renderAllGrids();
+                syncPromptInputFromSelections();
+
+                // 開始生成按鈕
+                document.getElementById('generateBtn').addEventListener('click', () => {
+                    startGeneration();
+                });
+
+                // 隨機驚喜按鈕
+                document.getElementById('randomBtn').addEventListener('click', randomizePrompt);
+
+                // 換個種子再畫按鈕
+                document.getElementById('newSeedBtn').addEventListener('click', () => {
+                    state.seed = Math.floor(1000 + Math.random() * 8999);
+                    playPopSound(660);
+                    startGeneration();
+                    showToast(`已切換成新的創意種子 #${state.seed}！`, '🔄');
+                });
+
+                // 下載紀念卡片按鈕
+                document.getElementById('downloadBtn').addEventListener('click', downloadPolaroidCard);
+
+                // 加分詞快速加入按鈕
+                document.querySelectorAll('.bonus-chip').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const bonus = btn.getAttribute('data-bonus');
+                        const input = document.getElementById('customPromptInput');
+                        if (!input.value.includes(bonus)) {
+                            input.value = `${input.value.trim()}，${bonus}`;
+                            playPopSound(680);
+                            showToast(`已加上「${bonus}」，按開始畫畫看看變化吧！`, '✨');
+                        }
+                    });
+                });
+
+                // 音效開關
+                document.getElementById('soundToggleBtn').addEventListener('click', () => {
+                    state.soundEnabled = !state.soundEnabled;
+                    document.getElementById('soundIcon').textContent = state.soundEnabled ? '🔊' : '🔇';
+                    document.getElementById('soundText').textContent = state.soundEnabled ? '音效開' : '音效關';
+                    if (state.soundEnabled) playPopSound(600);
+                });
+
+                // AI 小百科視窗開關
+                const guideModal = document.getElementById('guideModal');
+                document.getElementById('openGuideBtn').addEventListener('click', () => {
+                    playPopSound(580);
+                    guideModal.classList.remove('hidden');
+                });
+                const closeGuide = () => guideModal.classList.add('hidden');
+                document.getElementById('closeGuideBtn').addEventListener('click', closeGuide);
+                document.getElementById('confirmGuideBtn').addEventListener('click', closeGuide);
+                guideModal.addEventListener('click', (e) => {
+                    if (e.target === guideModal) closeGuide();
+                });
+
+                // 頁面載入後自動示範生成第一幅作品
+                startGeneration();
+            } catch (err) {
+                console.error('初始化錯誤：', err);
+            }
+        };
+    </script>
+</body>
+</html>

@@ -12,16 +12,20 @@
         body {
             font-family: 'Noto Sans TC', 'PingFang HK', 'Microsoft JhengHei', sans-serif;
             background: linear-gradient(135deg, #EEF2FF 0%, #FDF2F8 50%, #FEFCE8 100%);
-            min-height: 100vh;
+            min-height: 100dvh;
             overflow-x: hidden;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        /* 積木按鈕立體感與點擊彈跳效果 */
+        /* 積木按鈕立體感與點擊彈跳效果（專為 iPad 觸控優化） */
         .option-btn {
-            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, border-color 0.15s ease;
+            transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, border-color 0.14s ease;
+            user-select: none;
+            -webkit-user-select: none;
         }
         .option-btn:hover {
-            transform: translateY(-2px);
+            transform: translateY(-1px);
         }
         .option-btn:active {
             transform: scale(0.95);
@@ -29,8 +33,8 @@
         .option-btn.selected {
             border-color: #6366F1;
             background-color: #EEF2FF;
-            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.28);
-            transform: translateY(-2px);
+            box-shadow: 0 3px 10px rgba(99, 102, 241, 0.28);
+            transform: translateY(-1px);
         }
 
         /* 魔法主按鈕光澤效果 */
@@ -73,37 +77,44 @@
         .toast-pop {
             animation: popIn 0.25s ease-out forwards;
         }
+
+        /* 隱藏水平畫廊捲軸但保持滑動流暢 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
     </style>
 </head>
-<body class="text-slate-800 pb-12">
+<body class="text-slate-800 md:h-[100dvh] md:overflow-hidden flex flex-col">
 
-    <!-- 頂部導覽列 -->
-    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-indigo-100 shadow-sm">
-        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-2xl shadow-md select-none">
+    <!-- 精簡單行頂部導覽列（釋放更多垂直空間給 iPad 畫面） -->
+    <header class="shrink-0 z-30 bg-white/85 backdrop-blur-md border-b border-indigo-100 shadow-sm">
+        <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-lg shadow-sm select-none shrink-0">
                     🎨
                 </div>
-                <div>
-                    <div class="inline-flex items-center gap-1 px-2.5 py-0.5 mb-0.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold tracking-wide">
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] sm:text-xs font-extrabold tracking-wide whitespace-nowrap">
                         <span>🏫</span>
                         <span>英皇書院同學會小學</span>
-                    </div>
-                    <h1 class="text-xl sm:text-2xl font-black bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 bg-clip-text text-transparent tracking-wide">
+                    </span>
+                    <h1 class="text-base sm:text-lg lg:text-xl font-black bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 bg-clip-text text-transparent tracking-wide whitespace-nowrap">
                         AI 魔法小畫家
                     </h1>
-                    <p class="text-xs sm:text-sm text-slate-500 font-medium">
-                        免登入・免 API・用文字咒語讓 AI 畫出你的想像力！
-                    </p>
+                    <span class="hidden xl:inline text-xs text-slate-400 font-bold">・免登入・免 API・用咒語畫出想像力</span>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
-                <button id="soundToggleBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button id="soundToggleBtn" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition">
                     <span id="soundIcon">🔊</span>
-                    <span id="soundText">音效開</span>
+                    <span id="soundText" class="hidden sm:inline">音效開</span>
                 </button>
-                <button id="openGuideBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition shadow-sm">
+                <button id="openGuideBtn" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-extrabold flex items-center gap-1 transition shadow-sm">
                     <span>💡</span>
                     <span>AI 小百科</span>
                 </button>
@@ -111,162 +122,160 @@
         </div>
     </header>
 
-    <!-- 主內容區：寬螢幕雙欄均衡排版 -->
-    <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 mt-6">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
+    <!-- 主內容區：單頁滿版（iPad 橫向／直向皆免上下捲動） -->
+    <main class="flex-1 min-h-0 max-w-[1600px] w-full mx-auto px-2.5 sm:px-4 py-2.5 flex flex-col">
+        <div class="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-3 lg:gap-4">
 
-            <!-- 左欄：魔法咒語積木區（6 格，佔 50%） -->
-            <section class="lg:col-span-6 bg-white/95 rounded-3xl p-5 sm:p-6 shadow-lg border border-indigo-50">
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-lg sm:text-xl font-black text-indigo-900 flex items-center gap-2">
+            <!-- 左欄：五步驟魔法咒語積木與咒語框（佔 7 格） -->
+            <section class="md:col-span-7 bg-white/95 rounded-3xl p-3 sm:p-4 shadow-lg border border-indigo-50 flex flex-col justify-between min-h-0 gap-2">
+                <!-- 標題與隨機按鈕 -->
+                <div class="flex items-center justify-between shrink-0">
+                    <h2 class="text-sm sm:text-base font-black text-indigo-900 flex items-center gap-1.5">
                         <span>🪄</span> 組合你的 AI 魔法咒語（Prompt）
                     </h2>
-                    <button id="randomBtn" type="button" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white text-xs sm:text-sm font-extrabold shadow-sm flex items-center gap-1.5 transition active:scale-95">
+                    <button id="randomBtn" type="button" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white text-xs font-extrabold shadow-sm flex items-center gap-1 transition active:scale-95">
                         <span>🎲</span> 隨機驚喜
                     </button>
                 </div>
 
-                <!-- 第一步：主角 -->
-                <div class="mb-5">
-                    <label class="block text-sm font-extrabold text-pink-600 mb-2 flex items-center gap-1.5">
-                        <span>🐾</span> 第一步：誰是主角？
-                    </label>
-                    <div id="subjectGrid" class="grid grid-cols-4 gap-2.5"></div>
-                </div>
-
-                <!-- 第二步：動作（6 種多元動態姿勢） -->
-                <div class="mb-5">
-                    <label class="block text-sm font-extrabold text-orange-600 mb-2 flex items-center gap-1.5">
-                        <span>🤸</span> 第二步：正在做什麼動作？
-                    </label>
-                    <div id="actionGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5"></div>
-                </div>
-
-                <!-- 第三步：場景 -->
-                <div class="mb-5">
-                    <label class="block text-sm font-extrabold text-sky-600 mb-2 flex items-center gap-1.5">
-                        <span>🌍</span> 第三步：在哪裡呢？
-                    </label>
-                    <div id="sceneGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5"></div>
-                </div>
-
-                <!-- 第四步：魔法元素 -->
-                <div class="mb-5">
-                    <label class="block text-sm font-extrabold text-amber-600 mb-2 flex items-center gap-1.5">
-                        <span>✨</span> 第四步：加上魔法元素！
-                    </label>
-                    <div id="effectGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5"></div>
-                </div>
-
-                <!-- 第五步：畫風 -->
-                <div class="mb-5">
-                    <label class="block text-sm font-extrabold text-purple-600 mb-2 flex items-center gap-1.5">
-                        <span>🖌️</span> 第五步：選擇神奇畫風！
-                    </label>
-                    <div id="styleGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2.5"></div>
-                </div>
-
-                <!-- 自由文字咒語輸入框 + 隱藏小驚喜標籤 -->
-                <div class="bg-indigo-50/80 rounded-2xl p-4 border-2 border-indigo-100">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <label for="customPromptInput" class="text-sm font-extrabold text-indigo-900 flex items-center gap-1.5">
-                            <span>💬</span> 你的完整魔法咒語（可以直接打字修改喔！）
+                <!-- 五步驟積木區（緊湊單列排列，無需捲動） -->
+                <div class="flex-1 min-h-0 flex flex-col justify-evenly gap-1.5">
+                    <!-- 第一步：主角（8 個排成 1 橫列） -->
+                    <div>
+                        <label class="block text-[11px] sm:text-xs font-extrabold text-pink-600 mb-1 flex items-center gap-1">
+                            <span>🐾</span> 1. 誰是主角？
                         </label>
-                        <span class="text-xs font-bold text-indigo-500">點選下方加分詞試試看 👇</span>
+                        <div id="subjectGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5"></div>
                     </div>
 
-                    <textarea id="customPromptInput" rows="2" class="w-full rounded-xl border-2 border-indigo-200 bg-white px-3.5 py-2.5 text-sm sm:text-base font-bold text-slate-700 focus:outline-none focus:border-indigo-500 resize-none" placeholder="例如：一隻可愛貓咪在魔法森林開心招手，戴著皇冠，加上七色彩虹，畫風是水彩繪本"></textarea>
-
-                    <!-- 快速加入進階關鍵字（鼓勵低年級嘗試自由修飾） -->
-                    <div class="flex flex-wrap gap-2 mt-2.5">
-                        <button type="button" data-bonus="戴著皇冠" class="bonus-chip px-2.5 py-1 rounded-full bg-white hover:bg-amber-100 border border-amber-300 text-amber-800 text-xs font-extrabold transition">👑 +戴著皇冠</button>
-                        <button type="button" data-bonus="在晚上" class="bonus-chip px-2.5 py-1 rounded-full bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-800 text-xs font-extrabold transition">🌙 +在晚上</button>
-                        <button type="button" data-bonus="粉紅色的" class="bonus-chip px-2.5 py-1 rounded-full bg-white hover:bg-pink-100 border border-pink-300 text-pink-700 text-xs font-extrabold transition">🩷 +粉紅色</button>
-                        <button type="button" data-bonus="金色的" class="bonus-chip px-2.5 py-1 rounded-full bg-white hover:bg-yellow-100 border border-yellow-400 text-yellow-800 text-xs font-extrabold transition">🌟 +金色</button>
-                        <button type="button" data-bonus="很大隻" class="bonus-chip px-2.5 py-1 rounded-full bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-extrabold transition">🔍 +很大隻</button>
-                        <button type="button" data-bonus="迷你小隻" class="bonus-chip px-2.5 py-1 rounded-full bg-white hover:bg-sky-100 border border-sky-300 text-sky-800 text-xs font-extrabold transition">🐣 +迷你小隻</button>
+                    <!-- 第二步：動作（6 個排成 1 橫列） -->
+                    <div>
+                        <label class="block text-[11px] sm:text-xs font-extrabold text-orange-600 mb-1 flex items-center gap-1">
+                            <span>🤸</span> 2. 做什麼動作？
+                        </label>
+                        <div id="actionGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5"></div>
                     </div>
 
-                    <!-- 生成主按鈕 -->
-                    <button id="generateBtn" type="button" class="magic-btn w-full mt-4 py-3.5 rounded-2xl text-white text-base sm:text-lg font-black tracking-wider flex items-center justify-center gap-2">
-                        <span>✨</span>
-                        <span>開始施展 AI 魔法畫畫！</span>
-                    </button>
+                    <!-- 第三步：場景（6 個排成 1 橫列） -->
+                    <div>
+                        <label class="block text-[11px] sm:text-xs font-extrabold text-sky-600 mb-1 flex items-center gap-1">
+                            <span>🌍</span> 3. 在哪裡呢？
+                        </label>
+                        <div id="sceneGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5"></div>
+                    </div>
+
+                    <!-- 第四步：魔法元素（6 個排成 1 橫列） -->
+                    <div>
+                        <label class="block text-[11px] sm:text-xs font-extrabold text-amber-600 mb-1 flex items-center gap-1">
+                            <span>✨</span> 4. 加上魔法元素！
+                        </label>
+                        <div id="effectGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5"></div>
+                    </div>
+
+                    <!-- 第五步：畫風（5 個排成 1 橫列） -->
+                    <div>
+                        <label class="block text-[11px] sm:text-xs font-extrabold text-purple-600 mb-1 flex items-center gap-1">
+                            <span>🖌️</span> 5. 選擇神奇畫風！
+                        </label>
+                        <div id="styleGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-1.5"></div>
+                    </div>
+                </div>
+
+                <!-- 自由文字咒語輸入框 + 加分詞 + 生成按鈕 -->
+                <div class="shrink-0 bg-indigo-50/85 rounded-2xl p-2.5 sm:p-3 border-2 border-indigo-100">
+                    <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+                        <label for="customPromptInput" class="text-[11px] sm:text-xs font-extrabold text-indigo-900 flex items-center gap-1">
+                            <span>💬</span> 完整魔法咒語（可直接修改或點選加分詞）
+                        </label>
+                        <div class="flex flex-wrap gap-1">
+                            <button type="button" data-bonus="戴著皇冠" class="bonus-chip px-2 py-0.5 rounded-full bg-white hover:bg-amber-100 border border-amber-300 text-amber-800 text-[11px] font-extrabold transition">👑皇冠</button>
+                            <button type="button" data-bonus="在晚上" class="bonus-chip px-2 py-0.5 rounded-full bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-800 text-[11px] font-extrabold transition">🌙晚上</button>
+                            <button type="button" data-bonus="粉紅色的" class="bonus-chip px-2 py-0.5 rounded-full bg-white hover:bg-pink-100 border border-pink-300 text-pink-700 text-[11px] font-extrabold transition">🩷粉紅</button>
+                            <button type="button" data-bonus="金色的" class="bonus-chip px-2 py-0.5 rounded-full bg-white hover:bg-yellow-100 border border-yellow-400 text-yellow-800 text-[11px] font-extrabold transition">🌟金色</button>
+                            <button type="button" data-bonus="很大隻" class="bonus-chip px-2 py-0.5 rounded-full bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-extrabold transition">🔍很大隻</button>
+                            <button type="button" data-bonus="迷你小隻" class="bonus-chip px-2 py-0.5 rounded-full bg-white hover:bg-sky-100 border border-sky-300 text-sky-800 text-[11px] font-extrabold transition">🐣迷你</button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2 items-stretch">
+                        <textarea id="customPromptInput" rows="2" class="flex-1 rounded-xl border-2 border-indigo-200 bg-white px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-500 resize-none leading-snug" placeholder="例如：一隻可愛貓咪在魔法森林開心招手..."></textarea>
+                        <button id="generateBtn" type="button" class="magic-btn sm:w-44 shrink-0 py-2.5 px-3 rounded-xl text-white text-sm sm:text-base font-black tracking-wide flex items-center justify-center gap-1.5">
+                            <span>✨</span>
+                            <span>開始畫畫！</span>
+                        </button>
+                    </div>
                 </div>
             </section>
 
-            <!-- 右欄：AI 魔法畫布與解析區（6 格，佔 50%，與左側成比例） -->
-            <section class="lg:col-span-6 bg-white/95 rounded-3xl p-5 sm:p-6 xl:p-7 shadow-lg border border-indigo-50 lg:sticky lg:top-20">
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-lg sm:text-xl xl:text-2xl font-black text-indigo-900 flex items-center gap-2">
+            <!-- 右欄：自動滿版 AI 魔法畫布 + 關鍵字 + 操作 + 迷你畫廊（佔 5 格） -->
+            <section class="md:col-span-5 bg-white/95 rounded-3xl p-3 sm:p-4 shadow-lg border border-indigo-50 flex flex-col min-h-0 gap-2">
+                <!-- 畫布標題與創意種子 -->
+                <div class="flex items-center justify-between shrink-0">
+                    <h2 class="text-sm sm:text-base font-black text-indigo-900 flex items-center gap-1.5">
                         <span>🖼️</span> AI 魔法畫布
                     </h2>
-                    <span id="seedBadge" class="px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-600 text-xs sm:text-sm font-extrabold">
+                    <span id="seedBadge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] sm:text-xs font-extrabold">
                         創意種子 #1024
                     </span>
                 </div>
 
-                <!-- 正方形響應式大畫布外框 -->
-                <div class="canvas-frame relative w-full aspect-square rounded-3xl overflow-hidden bg-slate-100 border-4 border-indigo-100">
-                    <canvas id="artCanvas" width="600" height="600" class="w-full h-full block"></canvas>
+                <!-- 自動依剩餘空間縮放的正方形畫布舞台（保證不超框、不變形） -->
+                <div id="canvasStage" class="flex-1 min-h-[220px] w-full flex items-center justify-center overflow-hidden">
+                    <div id="canvasFrame" class="canvas-frame relative aspect-square rounded-2xl overflow-hidden bg-slate-100 border-4 border-indigo-100" style="width: 300px; height: 300px;">
+                        <canvas id="artCanvas" width="600" height="600" class="w-full h-full block"></canvas>
 
-                    <!-- 生成進度浮層（模擬擴散過程） -->
-                    <div id="loadingOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-end p-5 pointer-events-none">
-                        <div class="w-full bg-white/92 backdrop-blur-sm rounded-2xl p-3.5 shadow-lg border border-indigo-100">
-                            <div class="flex items-center justify-between text-xs sm:text-sm font-extrabold text-indigo-900 mb-1.5">
-                                <span id="loadingStageText">✨ 正在灑上魔法雜訊...</span>
-                                <span id="loadingPercentText">0%</span>
-                            </div>
-                            <div class="w-full h-3 bg-indigo-100 rounded-full overflow-hidden">
-                                <div id="loadingBar" class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full transition-all duration-75" style="width: 0%"></div>
+                        <!-- 生成進度浮層（模擬擴散過程） -->
+                        <div id="loadingOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-end p-3 pointer-events-none">
+                            <div class="w-full bg-white/92 backdrop-blur-sm rounded-xl p-2.5 shadow-lg border border-indigo-100">
+                                <div class="flex items-center justify-between text-xs font-extrabold text-indigo-900 mb-1">
+                                    <span id="loadingStageText">✨ 正在灑上魔法雜訊...</span>
+                                    <span id="loadingPercentText">0%</span>
+                                </div>
+                                <div class="w-full h-2.5 bg-indigo-100 rounded-full overflow-hidden">
+                                    <div id="loadingBar" class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full transition-all duration-75" style="width: 0%"></div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- AI 讀懂了什麼（提示詞拆解教學區） -->
-                <div class="mt-4 bg-slate-50 rounded-2xl p-3.5 border border-slate-200">
-                    <div class="text-xs font-extrabold text-slate-500 mb-2 flex items-center gap-1">
-                        <span>🤖</span> AI 機器人讀懂了這些關鍵字：
+                <!-- AI 讀懂了什麼（精簡標籤列） -->
+                <div class="shrink-0 bg-slate-50 rounded-xl px-2.5 py-1.5 border border-slate-200">
+                    <div id="parsedTags" class="flex flex-wrap items-center gap-1"></div>
+                </div>
+
+                <!-- 小畫家簽名 + 換種子／下載卡片（整合在緊湊兩列） -->
+                <div class="shrink-0 flex flex-col gap-1.5">
+                    <div class="flex items-center gap-2 bg-indigo-50/75 rounded-xl px-2.5 py-1.5 border border-indigo-100">
+                        <label for="studentNameInput" class="text-[11px] sm:text-xs font-extrabold text-indigo-800 whitespace-nowrap flex items-center gap-1">
+                            <span>✏️</span> 姓名：
+                        </label>
+                        <input id="studentNameInput" type="text" maxlength="16" placeholder="輸入班別與名字（例如：2A 陳小明）" class="flex-1 min-w-0 rounded-lg border border-indigo-200 bg-white px-2 py-1 text-xs font-bold text-slate-700 focus:outline-none focus:border-indigo-500">
                     </div>
-                    <div id="parsedTags" class="flex flex-wrap gap-2"></div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="newSeedBtn" type="button" class="py-2 px-3 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95">
+                            <span>🔄</span> 換個種子再畫
+                        </button>
+                        <button id="downloadBtn" type="button" class="py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-extrabold shadow-sm flex items-center justify-center gap-1.5 transition active:scale-95">
+                            <span>📸</span> 下載紀念卡片
+                        </button>
+                    </div>
                 </div>
 
-                <!-- 小畫家簽名欄（下載作品時印在卡片上） -->
-                <div class="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-indigo-50/70 rounded-2xl p-3 border border-indigo-100">
-                    <label for="studentNameInput" class="text-xs font-extrabold text-indigo-800 whitespace-nowrap flex items-center gap-1">
-                        <span>✏️</span> 小畫家姓名（選填）：
-                    </label>
-                    <input id="studentNameInput" type="text" maxlength="16" placeholder="輸入班別與名字，例如：2A 陳小明" class="flex-1 rounded-xl border-2 border-indigo-200 bg-white px-3 py-1.5 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-500">
-                </div>
-
-                <!-- 畫布下方操作按鈕 -->
-                <div class="mt-3.5 grid grid-cols-2 gap-3.5">
-                    <button id="newSeedBtn" type="button" class="py-3 px-4 rounded-2xl bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-sm sm:text-base font-extrabold flex items-center justify-center gap-2 transition active:scale-95">
-                        <span>🔄</span> 換個種子再畫
-                    </button>
-                    <button id="downloadBtn" type="button" class="py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm sm:text-base font-extrabold shadow-sm flex items-center justify-center gap-2 transition active:scale-95">
-                        <span>📸</span> 下載紀念卡片
-                    </button>
+                <!-- 迷你橫向畫廊列（免向下捲動，直接點縮圖切換作品） -->
+                <div class="shrink-0 bg-slate-50/90 rounded-2xl p-2 border border-slate-200 flex items-center gap-2">
+                    <div class="shrink-0 flex flex-col items-center justify-center px-1.5 border-r border-slate-200">
+                        <span class="text-sm leading-none">🏛️</span>
+                        <span class="text-[10px] font-black text-indigo-900 mt-0.5">畫廊</span>
+                        <span id="galleryCount" class="text-[10px] font-extrabold text-indigo-500">0張</span>
+                    </div>
+                    <div id="galleryGrid" class="flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+                        <!-- 由 JS 動態填入作品縮圖 -->
+                    </div>
                 </div>
             </section>
         </div>
-
-        <!-- 底部區：我的小小畫廊 -->
-        <section class="mt-8 bg-white/95 rounded-3xl p-5 sm:p-6 shadow-lg border border-indigo-50">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <div>
-                    <h2 class="text-lg sm:text-xl font-black text-indigo-900 flex items-center gap-2">
-                        <span>🏛️</span> 我的小小畫廊（最近作品）
-                    </h2>
-                    <p class="text-xs sm:text-sm text-slate-500 font-medium">點選任何一張作品，就能重新欣賞並比較不同的魔法咒語喔！</p>
-                </div>
-                <span id="galleryCount" class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold">0 張作品</span>
-            </div>
-            <div id="galleryGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3.5">
-                <!-- 由 JS 動態填入作品 -->
-            </div>
-        </section>
     </main>
 
     <!-- AI 小百科彈出視窗 -->
@@ -471,14 +480,14 @@
                 const isSelected = state[stateKey] === item.id;
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = `option-btn flex flex-col items-center justify-center p-2.5 rounded-2xl border-2 ${
+                btn.className = `option-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border-2 ${
                     isSelected
                         ? 'selected text-indigo-900'
                         : 'border-slate-200 bg-white hover:border-indigo-300 text-slate-700'
                 }`;
                 btn.innerHTML = `
-                    <span class="text-2xl sm:text-3xl mb-1 select-none">${item.icon}</span>
-                    <span class="text-xs font-extrabold leading-tight text-center">${item.name}</span>
+                    <span class="text-xl lg:text-2xl leading-none mb-0.5 select-none">${item.icon}</span>
+                    <span class="text-[11px] font-extrabold leading-tight text-center whitespace-nowrap">${item.name}</span>
                 `;
                 btn.addEventListener('click', () => {
                     state[stateKey] = item.id;
@@ -613,16 +622,27 @@
 
             const tagsEl = document.getElementById('parsedTags');
             let html = `
-                <span class="px-2.5 py-1 rounded-lg bg-pink-100 text-pink-700 text-xs font-extrabold">主角：${sub.icon} ${sub.name}</span>
-                <span class="px-2.5 py-1 rounded-lg bg-orange-100 text-orange-700 text-xs font-extrabold">動作：${act.icon} ${act.name}</span>
-                <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-700 text-xs font-extrabold">場景：${scn.icon} ${scn.name}</span>
-                <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-700 text-xs font-extrabold">特效：${eff.icon} ${eff.name}</span>
-                <span class="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-700 text-xs font-extrabold">畫風：${sty.icon} ${sty.name}</span>
+                <span class="text-[11px] font-extrabold text-slate-500 mr-0.5">🤖AI讀懂：</span>
+                <span class="px-1.5 py-0.5 rounded-md bg-pink-100 text-pink-700 text-[11px] font-extrabold">${sub.icon}${sub.name}</span>
+                <span class="px-1.5 py-0.5 rounded-md bg-orange-100 text-orange-700 text-[11px] font-extrabold">${act.icon}${act.name}</span>
+                <span class="px-1.5 py-0.5 rounded-md bg-sky-100 text-sky-700 text-[11px] font-extrabold">${scn.icon}${scn.name}</span>
+                <span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-700 text-[11px] font-extrabold">${eff.icon}${eff.name}</span>
+                <span class="px-1.5 py-0.5 rounded-md bg-purple-100 text-purple-700 text-[11px] font-extrabold">${sty.icon}${sty.name}</span>
             `;
             parsed.extraTags.forEach(tag => {
-                html += `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-extrabold">${tag}</span>`;
+                html += `<span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[11px] font-extrabold">${tag}</span>`;
             });
             tagsEl.innerHTML = html;
+        }
+
+        // 依 iPad 螢幕剩餘空間自動計算最大正方形畫布尺寸（確保不溢出、不捲動）
+        function fitCanvasFrame() {
+            const stage = document.getElementById('canvasStage');
+            const frame = document.getElementById('canvasFrame');
+            if (!stage || !frame) return;
+            const size = Math.max(180, Math.floor(Math.min(stage.clientWidth, stage.clientHeight) - 4));
+            frame.style.width = `${size}px`;
+            frame.style.height = `${size}px`;
         }
 
         /* =====================================================================
@@ -1598,26 +1618,24 @@
 
         function renderGallery() {
             const grid = document.getElementById('galleryGrid');
-            document.getElementById('galleryCount').textContent = `${state.gallery.length} 張作品`;
+            document.getElementById('galleryCount').textContent = `${state.gallery.length}張`;
             grid.innerHTML = '';
 
-            state.gallery.forEach((item) => {
+            state.gallery.forEach((item, index) => {
                 const card = document.createElement('button');
                 card.type = 'button';
-                card.className = 'group text-left bg-slate-50 hover:bg-indigo-50 rounded-2xl p-2 border-2 border-slate-100 hover:border-indigo-300 transition shadow-sm';
+                card.title = `${item.prompt}（種子 #${item.seed}）`;
+                card.className = `shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden border-2 transition active:scale-95 bg-white ${
+                    index === 0 ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-slate-200 hover:border-indigo-400'
+                }`;
                 card.innerHTML = `
-                    <div class="aspect-square rounded-xl overflow-hidden bg-white mb-2">
-                        <img src="${item.dataUrl}" alt="AI 畫作" class="w-full h-full object-cover group-hover:scale-105 transition duration-200">
-                    </div>
-                    <p class="text-xs font-bold text-slate-700 line-clamp-2 leading-snug">${item.prompt}</p>
-                    <p class="text-[11px] font-extrabold text-indigo-500 mt-1">種子 #${item.seed}</p>
+                    <img src="${item.dataUrl}" alt="AI 畫作" class="w-full h-full object-cover">
                 `;
                 card.addEventListener('click', () => {
                     state.seed = item.seed;
                     document.getElementById('customPromptInput').value = item.prompt;
                     playPopSound(620);
                     startGeneration();
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
                 });
                 grid.appendChild(card);
             });
@@ -1679,6 +1697,16 @@
             try {
                 renderAllGrids();
                 syncPromptInputFromSelections();
+                fitCanvasFrame();
+
+                // 監聽 iPad 螢幕旋轉或視窗縮放，即時重新調整正方形畫布大小
+                window.addEventListener('resize', fitCanvasFrame);
+                if (typeof ResizeObserver !== 'undefined') {
+                    const stageEl = document.getElementById('canvasStage');
+                    if (stageEl) {
+                        new ResizeObserver(fitCanvasFrame).observe(stageEl);
+                    }
+                }
 
                 // 開始生成按鈕
                 document.getElementById('generateBtn').addEventListener('click', () => {
